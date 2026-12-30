@@ -1330,7 +1330,7 @@ async function api(body){
   const j=await r.json().catch(()=>({}));if(!r.ok)throw {code:j.code||('http_'+r.status),message:j.error||('Server error '+r.status)};return j;
 }
 async function touchMember(u){if(!(await getDb())||!u)return;try{await api({op:'touch',id:u.id})}catch(_){}}
-let DLG='name';
+let DLG='name',NEEDREG=false;
 async function openNameDlg(mode){
   DLG=mode==='pin'?'pin':'name';
   const info=await storeInfo();
@@ -1362,10 +1362,15 @@ async function nameAction(kind){
   if(!/^[0-9]{4,8}$/.test(pin)){msg(DLG==='pin'||kind==='go'?'Choose a PIN of 4 to 8 digits.':'Type your PIN (4 to 8 digits), then tap Claim.');$('ndPin').focus();return}
   for(const b of [$('ndGo'),$('ndClaim')])b.disabled=true;msg(kind==='claim'?'Checking your PIN\u2026':'Saving\u2026');
   try{
+    if(DLG==='pin'&&NEEDREG){
+      // This name was only ever saved on this device: register it on the server now.
+      const old=ME_USER;const j=await api({op:'register',name:old.name,pin});
+      PEOPLE=PEOPLE.filter(p=>p.id!==old.id);NEEDREG=false;saveMe({id:j.id,name:j.name});closeNameDlg();return}
     if(DLG==='pin'){await api({op:'setPin',id:ME_USER.id,pin});closeNameDlg();showWho();return}
     const j=await api({op:kind==='claim'?'claim':'register',name:n,pin});
     saveMe({id:j.id,name:j.name});closeNameDlg();
   }catch(err){
+    if(err&&err.code==='name_taken'&&DLG==='pin'){NEEDREG=false;openNameDlg('name');$('ndMsg').textContent='Someone else has already registered \u201c'+(ME_USER?ME_USER.name:'')+'\u201d. Please choose a different name, or claim it if it\u2019s you.';return}
     if(err&&err.code==='name_taken')msg('\u201c'+n+'\u201d is already taken. If it\u2019s you, enter your PIN and tap Claim this name. Otherwise choose a different name.');
     else if(err&&err.code==='no_name')msg('Nobody has that name yet. Tap Continue to register it.');
     else msg(codeFail(err));
@@ -1373,7 +1378,9 @@ async function nameAction(kind){
 }
 $('ndForm').addEventListener('submit',e=>{e.preventDefault();nameAction('go')});
 $('ndClaim').onclick=()=>nameAction('claim');
-async function checkPin(){if(!ME_USER||!(await getDb()))return;try{const j=await api({op:'hasPin',id:ME_USER.id});if(!j.hasPin)openNameDlg('pin')}catch(_){}}
+async function checkPin(){if(!ME_USER||!(await getDb()))return;
+  try{const j=await api({op:'hasPin',id:ME_USER.id});NEEDREG=false;if(!j.hasPin)openNameDlg('pin')}
+  catch(e){if(e&&e.code==='no_member'){NEEDREG=true;openNameDlg('pin')}}}
 async function watchMembers(){
   drawMembers();if(unsubMem)return;const db=await getDb();
   if(!db){$('mEmpty').textContent='Members need the app\u2019s shared storage, which isn\u2019t set up on this server yet.';return}
