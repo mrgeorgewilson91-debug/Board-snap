@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#3a2416">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Board snap</title>
+<meta name="claude:search" content="Opens on a landing page with a Live game mode, where you photograph the board during play and save each position as a highlight with its own link, and an analysis page. A chess position analyser: photograph a real chess board, Claude reads the pieces into a position, you pick whose move it is, and a Stockfish engine reports who is better and the top suggested lines. The board can be corrected by tapping a square and choosing a White or Black piece from a popup beside it, and a demo board plays the engine's suggested lines move by move, with a re-run option after edits. Works like a photo-to-FEN scanner plus an analysis board, with a link to open the position on Lichess. A live share link lets a friend open the same game and edit it with you.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f1e7,#17110c);--ink:light-dark(#21170f,#f3e9d8);--wal:#3a2416;--map:#f0d9b5;--dk:#b58863;--acc:#2f7de1;--mut:light-dark(#6f5f50,#b9a68f);--card:light-dark(#fff,#221912);--line:light-dark(#e3d7c3,#3a2b1f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Archivo,Inter,sans-serif;line-height:1.05;margin:0}
+button,label.btn{font:600 16px Inter,sans-serif;min-height:44px;border-radius:10px;border:0;cursor:pointer;padding:0 16px;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button:focus-visible,label.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>#shareBox,#live,#cpView,#mList li .cpl,#signin,#backShared{display:none!important}#mList li{grid-template-columns:minmax(0,1fr)!important}</style>
+<style>
+#who{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 0 16px;font-size:15px}
+#who b{font-weight:700}#who button{min-height:36px;padding:0 12px;font-size:14px}
+#nameDlg{position:fixed;inset:0;z-index:80;background:rgba(10,6,3,.72);display:none;align-items:center;justify-content:center;padding:16px}
+#nameDlg.on{display:flex}
+#nameDlg form{background:var(--card);color:var(--ink);border-radius:16px;padding:20px;width:min(100%,420px);display:grid;gap:12px;box-shadow:0 20px 50px rgba(0,0,0,.4)}
+#nameDlg h2{font:800 26px/1.1 Archivo,sans-serif;margin:0}
+#nameDlg input{font:16px Inter,sans-serif;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;width:100%}
+#nameDlg .prev{display:flex;flex-wrap:wrap;gap:8px}#nameDlg .prev button{min-height:40px}
+#nameDlg .x{justify-self:end;min-height:36px;background:transparent;color:var(--mut)}
+#mList .by{font-weight:600}
+.mem b{font:700 18px Archivo,sans-serif}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--wal);color:var(--map);padding:22px 0 26px}
+header h1{font-size:clamp(32px,8vw,48px);font-weight:800}
+header p{margin:8px 0 0;color:#e2c9a0;max-width:52ch}
+</style>
+<style>
+#signin{display:none;background:#2f7de1;color:#fff;padding:12px 0}
+body.signed-out:not([data-view=sboard]):not([data-view=sgame]) #signin{display:block}
+#signin .wrap{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+#signin p{margin:0;flex:1 1 260px;font-size:15px;line-height:1.4}
+#signin a{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;font-weight:700;text-decoration:none}
+#signin .in{background:#fff;color:#1a4f99}
+#signin .after{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px}
+#signin .after button{min-height:40px;padding:0 14px;background:#1a4f99;color:#fff;border:1px solid rgba(255,255,255,.5);font-size:14px}
+#signin #siMsg{flex:1 1 100%;font-size:13px;overflow-wrap:anywhere}#signin .dl{background:#1a4f99;color:#fff;border:1px solid rgba(255,255,255,.5)}
+</style>
+<div id="signin" role="region" aria-label="Sign in to Claude"><div class="wrap">
+<p><b>To use all features of this app, sign in to Claude and ask the app’s owner to invite you.</b> A free Claude account is all you need — no paid plan required. Without signing in you can still play live games (saved on this device), save highlights, set up boards, run Stockfish and open shared links. Reading photos with Claude and saving games to the app need an invite from the owner.</p>
+<a class="in" href="https://claude.ai/login?returnTo=%2Fartifact%2FJ71hy2WsuzQDJLTH3hjExf" target="_blank" rel="noopener">Sign in or create a free account</a>
+<div class="after"><span>Signed in already?</span><button id="siRefresh" type="button">Refresh</button><button id="siCopy" type="button">Copy app link</button><span id="siMsg" aria-live="polite"></span></div>
+</div></div>
+<div id="banner" role="status"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<style>
+header .top{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#homeBtn{background:#f0d9b5;color:#3a2416;min-height:40px;padding:0 14px}
+body[data-view=home] #homeBtn{display:none}
+#backGame{background:#ffd166;color:#3a2416;min-height:40px;padding:0 14px;display:none}
+#backShared{background:#ffd166;color:#3a2416;min-height:40px;padding:0 14px;display:none}
+body[data-view=sboard].in-sg #backShared{display:inline-flex}
+body[data-view=sboard] #viewApp,body[data-view=sgame] #viewApp{display:block}
+body[data-view=sboard] .no-snap{display:none!important}
+body[data-view=sgame] #viewApp>*:not(.hl-sec){display:none!important}
+body[data-view=sgame] #viewApp section.hl-sec{display:block!important}
+body[data-view=sgame] .live-only-tool{display:none!important}
+#shareBox{max-width:480px;margin:0 0 16px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+#shareBox p{margin:6px 0 0;font-size:14px;color:var(--mut)}
+#shareBoard{background:var(--wal);color:var(--map)}
+#toast{display:none;position:sticky;top:0;z-index:31;background:#2f9e6a;color:#fff;padding:10px 16px;font-size:14px;font-weight:600;text-align:center;overflow-wrap:anywhere}
+#toast.on{display:block}
+#snapNote{display:none;max-width:480px;margin:0 0 12px;padding:10px 14px;border-radius:10px;background:light-dark(#e6f0fc,#1d2c40);font-size:14px}
+body[data-view=sboard] #snapNote,body[data-view=sgame] #snapNote{display:block}
+body[data-view=analysis].from-game #backGame{display:inline-flex}
+#backBox{display:none;max-width:480px;margin:26px 0 0;padding:16px;border-radius:14px;background:var(--wal);color:var(--map)}
+body[data-view=analysis].from-game #backBox{display:block}
+#backBox p{margin:0 0 10px;color:#e2c9a0;font-size:15px}
+#backGame2{width:100%;min-height:54px;font-size:17px;background:#ffd166;color:#3a2416}
+#viewApp,#viewHome,#viewGname,#viewList{display:none}
+body[data-view=home] #viewHome,body[data-view=gname] #viewGname,body[data-view=current] #viewList,body[data-view=completed] #viewList,body[data-view=members] #viewList,body[data-view=member] #viewList,body[data-view=live] #viewApp,body[data-view=analysis] #viewApp,body[data-view=hlview] #viewApp{display:block}
+body[data-view=hlview] #viewApp>*:not(.hl-sec){display:none!important}
+body[data-view=hlview] #viewApp section.hl-sec{display:block!important}
+body[data-view=hlview] .live-only-tool{display:none!important}
+#viewGname,#viewList{padding:24px 0 40px}
+#viewGname form{max-width:480px;display:grid;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+#viewGname label{font-weight:700;display:flex;align-items:center;gap:8px}
+#viewGname label .pc{font-size:26px;line-height:1}
+#viewGname input{font:16px Inter,sans-serif;min-height:48px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;width:100%}
+#gnPreview{font-size:14px;color:var(--mut);margin:0}
+#gnGo{min-height:54px;font-size:18px;background:var(--wal);color:var(--map)}
+.navl{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px;max-width:480px}
+.navl button{flex:1 1 180px;min-height:52px}
+#mList{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px;max-width:720px}
+#mList li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}
+#mList li .cpl{width:auto;min-height:64px;padding:0 14px;font-size:14px;background:var(--card);color:var(--acc);border:1px solid var(--line);border-radius:12px;justify-content:center}
+#mList li button{width:100%;justify-content:space-between;text-align:left;padding:14px 16px;min-height:64px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;flex-wrap:wrap}
+#mList b{font:700 17px Archivo,sans-serif}
+#mList small{color:var(--mut);font-size:13px;font-weight:500}
+.stat{font-size:12px;font-weight:700;padding:3px 8px;border-radius:20px;background:#ffd166;color:#3a2416}
+.stat.done{background:#2f9e6a;color:#fff}
+#mStatus .seg button{min-width:130px}
+body[data-view=live] .an-only,body:not([data-view=live]) .lv-only{display:none!important}
+#viewHome{padding:26px 0 40px}
+#viewHome .reqacc{margin-top:18px;display:flex;flex-wrap:wrap;gap:12px 18px;align-items:center;padding:18px;border-radius:16px;border:2px dashed var(--acc);background:light-dark(#eef4fd,#16202d)}
+#viewHome .reqacc>div{flex:1 1 260px}
+#viewHome .reqacc b{font:800 20px/1.1 Archivo,sans-serif}
+#viewHome .reqacc p{margin:6px 0 0;font-size:15px;color:var(--mut)}
+#viewHome .reqacc a{display:inline-flex;align-items:center;min-height:48px;padding:0 18px;border-radius:10px;background:var(--acc);color:#fff;font-weight:700;text-decoration:none}
+#viewHome .cards{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+.opt{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:8px;padding:20px;border-radius:16px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:170px;cursor:pointer;font:inherit}
+.opt b{font:800 24px/1.1 Archivo,sans-serif}
+.opt span{color:var(--mut);font-size:15px;line-height:1.45}
+.opt i{font-style:normal;font-size:40px;line-height:1}
+.opt.go{border-color:var(--wal);background:var(--wal);color:var(--map)}.opt.go span{color:#e2c9a0}
+.opt:disabled{opacity:.55;cursor:default}
+#viewHome .alt{margin-top:18px;font-size:15px}#viewHome .alt a{color:var(--acc);font-weight:600}
+</style>
+<header><div class="wrap">
+<div class="top"><button id="homeBtn">← Home</button><button id="backGame">← Back to game</button><button id="backShared">← All highlights</button><h1 id="hTitle">Board snap</h1></div>
+<p id="hSub">Photograph a chess board, check the pieces, say whose move it is, and get Stockfish's verdict and best lines.</p>
+</div></header>
+<section id="viewHome" class="wrap" aria-label="Choose what to do">
+<p id="who" role="status"></p>
+<div class="cards">
+<button class="opt go" id="goLive"><i>♞︎</i><b>Live game</b><span>Snap the board as you play. Save each position as a highlight to analyse later.</span></button>
+<button class="opt go" id="goAnalysis"><i>♛︎</i><b>Analysis</b><span>Photograph or set up any position and get Stockfish’s verdict, best lines and a move-by-move demo.</span></button>
+<button class="opt go" id="goMembers"><i>♚︎</i><b>Members</b><span>See everyone who uses Board snap and look through their games and highlights.</span></button>
+</div>
+</section>
+<section id="viewGname" class="wrap" aria-label="Name the game">
+<form id="gnForm" novalidate>
+<label for="gnW"><span class="pc">♔︎</span>White player</label>
+<input id="gnW" maxlength="40" autocomplete="off" placeholder="Name of the player with White">
+<label for="gnB"><span class="pc">♚︎</span>Black player</label>
+<input id="gnB" maxlength="40" autocomplete="off" placeholder="Name of the player with Black">
+<p id="gnPreview"></p>
+<button class="pri" id="gnGo" type="submit">Complete — start game</button>
+<p class="hint" id="gnMsg" aria-live="polite" style="margin:0"></p>
+</form>
+<div class="navl">
+<button class="sec" id="toCurrent">Current games</button>
+<button class="sec" id="toCompleted">Completed games</button>
+</div>
+</section>
+<section id="viewList" class="wrap" aria-label="Saved games">
+<div class="row"><button class="sec" id="listNew">+ Start a new game</button><button class="sec" id="listSwap"></button></div>
+<ul id="mList"></ul>
+<p class="hint" id="mEmpty"></p>
+</section>
+
+<style>
+.step{margin:22px 0}
+.step h2{font-size:20px;margin-bottom:10px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pri{background:var(--acc);color:#fff}
+.sec{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.vh{position:absolute;opacity:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#drop{margin-top:10px;border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--mut);font-size:15px}
+#drop.over{border-color:var(--acc);background:light-dark(#e6f0fc,#1d2c40);color:var(--ink)}
+#thumb{max-width:120px;max-height:120px;border-radius:8px;display:none;cursor:zoom-in;border:2px solid var(--line)}
+#zv{position:fixed;inset:0;z-index:50;background:#0b0806;display:none;flex-direction:column}
+#zv.on{display:flex}
+#zbar{display:flex;gap:8px;padding:10px;align-items:center;background:#1b130d}
+#zbar button{background:#3a2416;color:#f0d9b5;min-width:48px;font-size:20px}
+#zbar span{color:#e2c9a0;font-size:14px;margin-left:auto}
+#zbox{flex:1;overflow:auto;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+#zimg{display:block;margin:auto;max-width:none;user-select:none;-webkit-user-drag:none}
+#status{color:var(--mut);font-size:15px;margin-top:8px;min-height:1.5em}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.seg button{border-radius:0;background:transparent;color:var(--ink);min-width:110px}
+.seg button[aria-pressed=true]{background:var(--wal);color:var(--map)}
+.side-note{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 14px;border-radius:10px;font-weight:600;border:2px solid var(--acc);background:light-dark(#e6f0fc,#1d2c40);max-width:480px}
+.side-note .dot{width:22px;height:22px;border-radius:50%;border:2px solid #111;flex:none}
+.side-note.flash{animation:fl .6s}
+@keyframes fl{0%{transform:scale(1.04)}100%{transform:none}}
+</style>
+<main class="wrap" id="viewApp">
+<p id="snapNote" class="hl-sec">A shared snapshot. You can change the board and run Stockfish, but nothing you change here is saved.</p>
+<section class="step no-snap">
+<h2>1. Photo of the board<span class="req lv-only">Required</span></h2>
+<style>
+#qual{margin:0 0 12px;max-width:480px}
+#qual .lbl{font-weight:600;font-size:15px;margin-bottom:6px;display:block}
+#qual .seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%}
+#qual .seg button{min-width:0;padding:6px 4px;flex-direction:column;gap:0;line-height:1.2;min-height:56px}
+#qual .seg small{font-weight:500;font-size:12px;opacity:.85}
+#qualNote{font-size:13px;color:var(--mut);margin:6px 0 0}
+</style>
+<div id="codeRow" style="display:none;max-width:480px;margin:0 0 12px"><label for="acode" style="font-weight:600;display:block;margin-bottom:4px">Access code</label><input id="acode" type="password" autocomplete="off" placeholder="Ask the app owner for the code" style="width:100%;font:16px Inter,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px"><p class="hint" style="margin:4px 0 0">Needed to read photos with Claude. It’s remembered on this device.</p></div>
+<div id="qual">
+<span class="lbl" id="qualLbl">How clear is your photo?</span>
+<div class="seg" role="group" aria-labelledby="qualLbl">
+<button data-q="quick" aria-pressed="false">Clear photo<small>Haiku · fastest</small></button>
+<button data-q="default" aria-pressed="false">Normal photo<small>Sonnet · recommended</small></button>
+<button data-q="complex" aria-pressed="false">Blurry photo<small>Opus · most careful</small></button>
+</div>
+<p id="qualNote"></p>
+</div>
+<div class="row">
+<input type="file" id="photo" class="vh" accept="image/*" capture="environment" tabindex="-1">
+<input type="file" id="pfile" class="vh" accept="image/*" tabindex="-1">
+<button class="pri" id="camBtn">Take photo</button>
+<button class="sec" id="fileBtn">Choose image file</button>
+<img id="thumb" alt="Your board photo — tap to enlarge" title="Tap to enlarge" role="button" tabindex="0">
+<button class="sec" id="zoomBtn" style="display:none">View photo full screen</button>
+</div>
+<div id="drop">Or drag an image here, or copy an image and paste it (Ctrl/⌘+V)</div>
+<div id="status"></div>
+<div class="row" style="margin-top:8px"><button class="sec" id="readBtn" style="display:none">Read board with Claude</button></div>
+<details id="raw" style="display:none;margin-top:8px"><summary>Show Claude’s reply</summary><pre id="rawt" style="white-space:pre-wrap;font-size:13px"></pre></details>
+</section>
+
+<section class="step">
+<h2>2. Whose move?<span class="req lv-only">Required</span></h2>
+<div class="seg" role="group" aria-label="Side to move">
+<button id="sideW" aria-pressed="true">White</button><button id="sideB" aria-pressed="false">Black</button>
+</div>
+<div class="side-note" id="sideNote" role="status" aria-live="polite"><span class="dot" id="sideDot"></span><span id="sideTxt"></span></div>
+<style>
+.side-note.need{border-color:#ff6f59;background:light-dark(#fff1ee,#3a1f1a)}
+.side-note.need .dot{background:transparent!important;border-style:dashed!important;border-color:#ff6f59!important}
+#savedSide{display:none;max-width:480px;margin-top:10px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:15px}
+#savedSide b{font-weight:700}
+.req{color:#ff6f59;font-size:14px;font-weight:600;margin-left:6px}
+</style>
+<p id="savedSide" role="note"></p>
+</section>
+
+<style>
+#cmp{--sz:min(100%,480px,calc((100svh - 40px)/2))}
+#refw{width:var(--sz);aspect-ratio:1;margin-bottom:8px;background:#0b0806;border-radius:6px;overflow:hidden;display:none;position:relative;cursor:zoom-in}
+#refw.on{display:block}
+#ref{width:100%;height:100%;object-fit:contain;display:block}
+#refw small{position:absolute;right:6px;bottom:6px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:2px 8px;border-radius:6px}
+#board{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:var(--sz);aspect-ratio:1;border:6px solid var(--wal);border-radius:6px;user-select:none}
+.sq{position:relative;display:flex;align-items:center;justify-content:center;font-size:clamp(20px,min(8.5vw,4.6svh),46px);line-height:1;cursor:pointer;border:0;padding:0;min-height:0;border-radius:0}
+.sq.l{background:var(--map)}.sq.d{background:var(--dk)}
+.sq .w{color:#fff;text-shadow:0 0 1px #000,0 0 1px #000,0 0 2px #000}
+.sq .b{color:#111}
+.sq i{position:absolute;font:600 10px Inter;font-style:normal;color:rgba(0,0,0,.45);left:3px;bottom:2px}
+.sq:focus-visible{outline:3px solid var(--acc);outline-offset:-3px}
+#pop{position:absolute;z-index:40;display:none;background:var(--card);border:2px solid var(--wal);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.35);padding:8px;width:136px}
+#pop.on{display:block}
+#pop .cols{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#pop .col{display:flex;flex-direction:column;gap:4px}
+#pop h3{margin:0 0 2px;font:700 12px Inter;text-align:center;color:var(--mut)}
+#pop button{min-height:44px;padding:0;font-size:30px;background:light-dark(#f6f1e7,#17110c);border:2px solid transparent;color:var(--ink);border-radius:8px}
+#pop button.cur{border-color:var(--acc)}
+#pop .w{color:#fff;text-shadow:0 0 1px #000,0 0 1px #000,0 0 2px #000}#pop .b{color:#111;text-shadow:1px 0 0 #fff,-1px 0 0 #fff,0 1px 0 #fff,0 -1px 0 #fff,1px 1px 0 #fff,-1px -1px 0 #fff,1px -1px 0 #fff,-1px 1px 0 #fff}
+#pop .clr{width:100%;margin-top:6px;font:600 14px Inter}
+#pop .ttl{display:flex;justify-content:space-between;align-items:center;font:700 14px Archivo;margin:0 2px 6px}
+#pop .ttl button{min-height:32px;width:32px;font-size:16px;background:transparent}
+.sq.pick{outline:4px solid var(--acc);outline-offset:-4px;z-index:1}
+.sq.mine::before{content:'';position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 2px #fff}
+.sq.uns{outline:3px dashed #ff6f59;outline-offset:-4px;z-index:1}
+.sq.uns::after{content:'?';position:absolute;top:1px;right:4px;font:800 13px Archivo,sans-serif;color:#fff;background:#ff6f59;border-radius:8px;padding:0 5px;line-height:16px}
+#readBar{position:fixed;left:0;right:0;top:0;z-index:45;display:none;background:#3a2416;color:#f0d9b5;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#readBar.on{display:block}
+body:has(#readBar.on){padding-top:76px}
+body:has(#readBar.on) #banner{top:76px}
+html:has(#readBar.on){scroll-padding-top:150px}
+#readBar .in{max-width:720px;margin:0 auto;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#readBar .t{font:800 26px Archivo,sans-serif;min-width:64px;color:#ffd166}
+#readBar .est{font-size:13px;color:#e2c9a0;display:block;font-weight:600}
+#readBar .pg{flex:1 1 100%;height:6px;border-radius:3px;background:rgba(255,255,255,.18);overflow:hidden}
+#readBar .pg div{height:100%;width:0;background:#ffd166;transition:width 1s linear}
+#readBar .pg.over div{background:#ff6f59}
+#readBar p{margin:0;flex:1 1 220px;font-size:14px;line-height:1.35}
+#readBar button{background:#f0d9b5;color:#3a2416;min-height:40px}
+#fen{width:100%;max-width:480px;font:14px ui-monospace,monospace;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+.hint{color:var(--mut);font-size:14px;margin:6px 0 0}
+</style>
+<section class="step">
+<h2>3. Check the board</h2>
+<p class="hint" style="margin:0 0 10px">Tap any square to change it: a menu opens beside the square with White pieces on the left and Black pieces on the right.</p>
+<div id="cmp">
+<div id="refw" role="button" tabindex="0" aria-label="Your photo for comparison — tap to zoom"><img id="ref" alt="Your board photo"><small>Tap to zoom</small></div>
+<div id="board" aria-label="Board editor"></div>
+</div>
+<div id="pop" role="dialog" aria-label="Choose a piece"></div>
+<div id="readBar" role="status" aria-live="polite"><div class="in"><span class="t"><span id="rbT">0s</span><span class="est" id="rbE"></span></span><p id="rbTxt">Claude is reading your photo.</p><button id="rbStop">Stop</button><div class="pg" id="rbPg"><div id="rbBar"></div></div></div></div>
+<div class="row">
+<button class="sec" id="flip">Flip board</button>
+</div>
+<style>
+#setup{margin-top:14px;max-width:480px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+#setup label{font-weight:600;display:block;margin-bottom:6px}
+#setupSel{font:16px Inter,sans-serif;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 10px;flex:1 1 200px}
+#setupMsg{margin:8px 0 0;font-size:14px;color:var(--mut)}
+#setupMsg button{min-height:32px;padding:0 10px;font-size:14px;margin-left:6px}
+</style>
+<div id="setup" class="no-snap">
+<label for="setupSel">Board setup</label>
+<div class="row">
+<select id="setupSel">
+<option value="std">Standard starting position</option>
+<option value="960">Chess960 (random Fischer setup)</option>
+<option value="empty">Empty board (no pieces)</option>
+</select>
+<button class="pri" id="setupGo">Set up board</button>
+</div>
+<p id="setupMsg" aria-live="polite">Replaces the pieces on the board. White moves first after setting up.</p>
+</div>
+<div class="row" style="display:none">
+
+</div>
+<p class="hint">FEN (you can paste one here too)</p>
+<input id="fen" spellcheck="false" autocomplete="off" aria-label="FEN">
+<div id="fenErr" class="hint" style="color:#c0392b"></div>
+</section>
+<style>
+#done{width:100%;max-width:480px;font-size:18px;min-height:56px;background:var(--wal);color:var(--map)}
+#hlList{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:10px}
+#hlList li{position:relative;display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;align-items:center;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+#hlList img{width:72px;height:72px;object-fit:cover;border-radius:8px;background:#0b0806}
+#hlList .noimg{width:72px;height:72px;border-radius:8px;background:var(--dk);display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff}
+#hlList b{font:700 16px Archivo,sans-serif}
+#hlList small{display:block;color:var(--mut);font-size:12px;font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+#hlList a{color:var(--acc);font-weight:600;font-size:14px;overflow-wrap:anywhere}
+#hlList .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+#hlList .acts button{min-height:36px;padding:0 10px;font-size:14px}
+#hlList li.adv-w{background:#fff;color:#111;border:2px solid #111}
+#hlList li.adv-w small{color:#555}
+#hlList li.adv-b{background:#111;color:#fff;border:2px solid #111}
+#hlList li.adv-b small{color:#bbb}#hlList li.adv-b a{color:#8fc1ff}
+#hlList li.adv-b .sec{background:#2a2a2a;color:#fff;border-color:#444}
+#hlList li.adv-w .sec{background:#f2f2f2;color:#111;border-color:#ccc}
+#hlList .corner{position:absolute;top:0;right:0;max-width:55%;padding:6px 12px 7px 14px;border-radius:0 10px 0 14px;font:800 15px/1.15 Archivo,sans-serif;text-align:right;overflow-wrap:anywhere}
+#hlList .corner small{display:block;font:600 11px Inter;letter-spacing:0;opacity:.8;color:inherit!important}
+#hlList li.adv-w .corner{background:#111;color:#fff}
+#hlList li.adv-b .corner{background:#fff;color:#111}
+#hlList li.adv-eq .corner{background:#b58863;color:#fff}
+#hlList li.has-corner{padding-top:44px}
+#hlList .players{display:block;font-size:12px;font-weight:600;margin:2px 0}
+#hlList .ev{display:inline-block;margin:4px 0 2px;font:700 13px Inter;padding:3px 9px;border-radius:20px;border:1px solid currentColor}
+#hlList .ev.eq{background:#b58863;color:#fff;border-color:#b58863}
+</style>
+<section class="step lv-only">
+<h2>4. Save this position</h2>
+<p class="hint" style="margin:0 0 10px">When the photo and board look right (or you just want to keep the photo to read later), tap Complete. The page then clears for the next photo.</p>
+<button id="done">Complete — save as highlight</button>
+<p class="hint" id="doneMsg" aria-live="polite"></p>
+</section>
+<section class="step lv-only hl-sec">
+<h2>Highlights</h2>
+<p class="hint" style="margin:0">Each highlight has its own link. Open it to analyse that position with the photo and board already loaded.</p>
+<div class="row live-only-tool" style="margin-top:10px"><button class="sec" id="cpView">Share highlights link (public)</button><span class="hint" id="cpViewMsg" aria-live="polite"></span></div>
+<ul id="hlList"></ul>
+<p class="hint" id="hlEmpty">No highlights yet.</p>
+</section>
+<section class="step lv-only" id="mStatus">
+<h2>Game status</h2>
+<div class="seg" role="group" aria-label="Game status"><button id="stOn" aria-pressed="false">Ongoing</button><button id="stDone" aria-pressed="false">Complete</button></div>
+<p class="hint" id="stMsg">Ongoing games are listed under Current games, and complete ones under Completed games.</p>
+</section>
+
+<style>
+#go{width:100%;max-width:480px;font-size:18px;min-height:54px}
+#res{display:none;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-top:16px}
+#verdict{font:800 clamp(24px,6vw,34px)/1.1 Archivo,sans-serif;margin:0}
+#evtxt{color:var(--mut);margin:4px 0 12px}
+.bar{height:22px;border-radius:6px;background:#1b1b1b;overflow:hidden;border:1px solid var(--line)}
+.bar div{height:100%;background:#f4f4f4;transition:width .4s}
+.lines{list-style:none;padding:0;margin:16px 0 0}
+.lines li{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.lines b{font:700 16px Archivo,sans-serif}
+.lines span{font:14px/1.5 ui-monospace,monospace;overflow-wrap:anywhere}
+#links{margin-top:14px;display:flex;flex-wrap:wrap;gap:10px}
+#links a{color:var(--acc);font-weight:600}
+#prog{color:var(--mut);font-size:14px;margin-top:8px;min-height:1.4em}
+.lines li{cursor:pointer}.lines li.sel{background:light-dark(#e6f0fc,#1d2c40);border-radius:8px}
+#demo{display:none;margin-top:22px}
+#demo.on{display:block}
+#dboard{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));width:min(100%,480px,calc(100svh - 220px));aspect-ratio:1;border:6px solid var(--wal);border-radius:6px}
+#dboard div{display:flex;align-items:center;justify-content:center;font-size:clamp(20px,min(8.5vw,6svh),46px);line-height:1}
+#dboard .l{background:var(--map)}#dboard .d{background:var(--dk)}
+#dboard .hl.l{background:#f6eb72}#dboard .hl.d{background:#d9c64a}
+#dboard .w{color:#fff;text-shadow:0 0 1px #000,0 0 1px #000,0 0 2px #000}#dboard .b{color:#111}
+#dcap{font:700 20px Archivo,sans-serif;margin:10px 0 4px;min-height:1.3em}
+#dsub{color:var(--mut);font-size:14px;margin:0 0 10px}
+#dctl{display:flex;flex-wrap:wrap;gap:8px}
+#dctl button{min-width:52px}
+#runDemo{width:100%;max-width:480px;font-size:18px;min-height:54px;margin-top:12px;background:var(--wal);color:var(--map)}
+</style>
+<section class="step an-only">
+<h2>4. Analyse</h2>
+<div id="shareBox" class="no-snap"><button id="shareBoard">Share board link</button><p id="shareMsg" aria-live="polite">Creates a public snapshot of this board (photo, board, whose move and any Stockfish result) and copies its link. Anyone can open it without signing in.</p></div>
+<div class="side-note" id="sideNote2" style="margin:0 0 10px"><span class="dot" id="sideDot2"></span><span id="sideTxt2"></span></div>
+<button class="pri" id="go">Analyse with Stockfish</button>
+<div id="prog"></div>
+<div id="res">
+<p id="verdict"></p>
+<p id="evtxt"></p>
+<div class="bar" aria-hidden="true"><div id="barW" style="width:50%"></div></div>
+<ol class="lines" id="lines"></ol>
+<div id="share" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
+<h2 style="font-size:18px;margin-bottom:6px">Share with a friend</h2>
+<p class="hint" style="margin:0 0 10px">The report is a single web page with your photo, the board, the verdict, Stockfish’s lines and a move-by-move demo. Send the file by WhatsApp, email or anything else. Your friend opens it in any web browser and doesn’t need an account.</p>
+<div class="row"><button class="pri" id="dlRep">Download report to send</button><button class="sec" id="cpSum">Copy summary text</button></div>
+<p class="hint" id="shareMsg" aria-live="polite"></p>
+</div>
+<div id="links"><a id="lichess" href="#" target="_blank" rel="noopener">Open in Lichess for deeper analysis</a><button class="sec" id="copy">Copy FEN</button></div>
+</div>
+<div id="demo">
+<h2 style="font-size:20px;margin-bottom:6px">Demo: Stockfish's line</h2>
+<p id="dsub"></p>
+<div id="dboard" aria-label="Demo board"></div>
+<p id="dcap" aria-live="polite"></p>
+<div id="dctl">
+<button class="sec" id="dstart" aria-label="Back to start">⏮</button>
+<button class="sec" id="dprev" aria-label="Previous move">◀</button>
+<button class="pri" id="dplay" aria-label="Play or pause">▶ Play</button>
+<button class="sec" id="dnext" aria-label="Next move">▶</button>
+<button class="sec" id="dend" aria-label="Go to end">⏭</button>
+</div>
+<p class="hint">Tap any line above to demo that one instead.</p>
+</div>
+<button id="runDemo" disabled>Run demo of Stockfish's suggestions</button>
+<button id="rerun" class="pri" style="display:none;width:100%;max-width:480px;min-height:54px;font-size:18px;margin-top:10px">Re-run demo with current board</button>
+<p class="hint" id="rerunHint" style="display:none">Clears the old demo and results, re-analyses the board as it is now (pieces and whose move), then plays the new best line.</p>
+<p class="hint">The engine is Stockfish 10, running on your phone. That's the same engine family Lichess uses, though the Lichess link gives a stronger, deeper search.</p>
+</section>
+<style>
+#live{background:var(--wal);color:var(--map);border-radius:14px;padding:18px;margin:26px 0}
+#live h2{font-size:22px;margin-bottom:6px}#live p{margin:6px 0;color:#e2c9a0;font-size:15px}
+#live input{width:100%;font:14px ui-monospace,monospace;padding:10px;border-radius:8px;border:0;min-height:44px;margin:8px 0}
+#live ol{margin:8px 0 0;padding-left:20px;color:#e2c9a0;font-size:15px}
+#banner{display:none;position:sticky;top:0;z-index:30;background:#2f7de1;color:#fff;padding:8px 16px;font-size:14px;font-weight:600;text-align:center}
+#banner.on{display:block}
+</style>
+<div id="backBox" class="an-only no-snap"><p id="backTxt">This position is a highlight from a live game. Going back saves the board, whose move it is and Stockfish’s results to the highlight.</p><button id="backGame2">Save and go back to the game</button><p id="backMsg" aria-live="polite" style="margin:8px 0 0"></p></div>
+<section id="live" class="an-only no-snap">
+<h2>Share a live link</h2>
+<p>Creates a link to this exact page: the photo, the board, whose move it is and the Stockfish results. Anyone you've given access opens the same game, and edits from either of you update for both.</p>
+<div class="row"><button class="pri" id="mkLink">Create share link</button></div>
+<div id="linkBox" style="display:none">
+<input id="linkUrl" readonly aria-label="Share link">
+<div class="row"><button class="sec" id="cpLink">Copy link</button><button class="sec" id="newGame">Start a new, unshared game</button></div>
+</div>
+<p id="liveMsg" aria-live="polite"></p>
+<ol id="liveHow" style="display:none">
+<li>On claude.ai, open this app's <b>Share</b> menu.</li>
+<li>To let your friend <b>edit</b>, invite them by email as an <b>Editor</b>. If you only turn on public link access, they can view the game but not change it.</li>
+<li>Send them the link above. They need to be signed in to Claude to see the game.</li>
+</ol>
+</section>
+<div style="height:40px"></div>
+</main>
+<div id="zv" role="dialog" aria-label="Photo viewer"><div id="zbar"><button id="zout" aria-label="Zoom out">−</button><button id="zin" aria-label="Zoom in">+</button><button id="zfit" aria-label="Fit to screen" style="font-size:15px">Fit</button><span id="zpct">100%</span><button id="zclose" aria-label="Close" style="margin-left:8px">✕</button></div><div id="zbox"><img id="zimg" alt="Board photo"></div></div>
+
+<div id="nameDlg" role="dialog" aria-modal="true" aria-labelledby="ndT"><form id="ndForm" novalidate>
+<button type="button" class="x" id="ndX" aria-label="Close">✕</button>
+<h2 id="ndT">Welcome to Board snap</h2>
+<p class="hint" style="margin:0" id="ndSub">What’s your name? It’s remembered on this device, and other members see it next to your games.</p>
+<input id="ndName" maxlength="30" autocomplete="username" placeholder="Your name">
+<div id="ndPinBox"><input id="ndPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" placeholder="PIN (4 to 8 digits)">
+<p class="hint" style="margin:4px 0 0" id="ndPinHint">New here? Choose a PIN. Already a member on another device? Type your name and PIN, then tap Claim.</p></div>
+<div id="ndPrevBox" style="display:none"><p class="hint" style="margin:0 0 6px">Or pick someone who’s used this device before:</p><div class="prev" id="ndPrev"></div></div>
+<div id="ndCodeBox" style="display:none"><input id="ndCode" type="password" autocomplete="off" placeholder="Access code (ask the app owner)"></div>
+<div class="row"><button class="pri" type="submit" id="ndGo">Continue</button><button class="sec" type="button" id="ndClaim">Claim this name</button></div>
+<p class="hint" id="ndMsg" aria-live="polite" style="margin:0"></p>
+</form></div>
+<script type="application/json" id="bs-shares">{"boards":{},"games":{}}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const G={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'};
+const START=['rnbqkbnr','pppppppp','........','........','........','........','PPPPPPPP','RNBQKBNR'];
+let S={ranks:START.slice(),side:'w'};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const glyph=c=>c==='.'?'':`<span class="${c===c.toUpperCase()?'w':'b'}">${G[c.toUpperCase()]}︎</span>`;
+
+function placement(){return S.ranks.map(r=>r.replace(/\.+/g,m=>m.length)).join('/')}
+function castling(){
+  const r=S.ranks;let c='';
+  if(r[7][4]==='K'){if(r[7][7]==='R')c+='K';if(r[7][0]==='R')c+='Q'}
+  if(r[0][4]==='k'){if(r[0][7]==='r')c+='k';if(r[0][0]==='r')c+='q'}
+  return c||'-';
+}
+function fen(){return `${placement()} ${S.side} ${castling()} - 0 1`}
+
+let sidePicked=false,SIDE_AT_SAVE='',MODE='home',G_MATCH=null;
+let READ={on:false,user:new Set(),ctl:null,why:''},UNS=new Set();
+function render(){
+  let h='';
+  for(let r=0;r<8;r++)for(let f=0;f<8;f++){
+    const c=S.ranks[r][f];const sq='abcdefgh'[f]+(8-r);
+    const xc=(READ.on&&READ.user.has(sq)?' mine':'')+(UNS.has(sq)?' uns':'');
+    h+=`<button class="sq ${(r+f)%2?'d':'l'}${xc}" data-r="${r}" data-f="${f}" aria-label="${sq}${c==='.'?' empty':' '+c}">${glyph(c)}${f===0?`<i style="left:3px;top:2px;bottom:auto">${8-r}</i>`:''}${r===7?`<i style="left:auto;right:3px">${'abcdefgh'[f]}</i>`:''}</button>`;
+  }
+  $('board').innerHTML=h;
+  const unpicked=MODE==='live'&&!sidePicked;
+  $('sideW').setAttribute('aria-pressed',!unpicked&&S.side==='w');
+  $('sideB').setAttribute('aria-pressed',!unpicked&&S.side==='b');
+  $('sideNote').classList.toggle('need',unpicked);
+  for(const k of ['','2']){$('sideTxt'+k).textContent=(k?'Analysing with ':'Confirmed: ')+(S.side==='w'?'White':'Black')+' to move';$('sideDot'+k).style.background=S.side==='w'?'#fff':'#111';$('sideDot'+k).style.borderColor=S.side==='w'?'#111':'#777'}
+  if(unpicked)$('sideTxt').textContent='Not chosen yet: tap White or Black. You can\u2019t save until you do.';
+  if(document.activeElement!==$('fen'))$('fen').value=fen();
+  check();
+  window.claude?.hot?.snapshot?.(()=>S);
+}
+function check(){
+  const f=fen();let e='';
+  const k=S.ranks.join('');
+  if((k.match(/K/g)||[]).length!==1||(k.match(/k/g)||[]).length!==1)e='Each side needs exactly one king.';
+  else if(/[Pp]/.test(S.ranks[0]+S.ranks[7]))e='Pawns can’t be on the first or last rank.';
+  else if(window.Chess){const v=new Chess().validate_fen(f);if(!v.valid)e=v.error;else{
+    const c=new Chess(f);const t=f.split(' ');t[1]=S.side==='w'?'b':'w';
+    const o=new Chess();if(o.load(t.join(' '))&&o.in_check())e=(S.side==='w'?'Black':'White')+' is in check but it’s not their move. Check whose move it is.';}}
+  $('fenErr').textContent=e;$('go').disabled=!!e;return !e;
+}
+
+const NM={k:'king',q:'queen',r:'rook',b:'bishop',n:'knight',p:'pawn'};
+let popSq=null;
+function closePop(){$('pop').classList.remove('on');document.querySelector('.sq.pick')?.classList.remove('pick');const q=popSq;popSq=null;return q}
+function openPop(btn){
+  const r=+btn.dataset.r,f=+btn.dataset.f,cur=S.ranks[r][f];
+  closePop();popSq={r,f};btn.classList.add('pick');
+  const name='abcdefgh'[f]+(8-r);
+  const col=(list,lab)=>`<div class="col"><h3>${lab}</h3>${list.map(c=>`<button data-p="${c}" class="${c===cur?'cur':''}" aria-label="${lab} ${NM[c.toLowerCase()]}">${glyph(c)}</button>`).join('')}</div>`;
+  const P=$('pop');
+  P.innerHTML=`<div class="ttl"><span>Square ${name}</span><button data-x aria-label="Close">✕</button></div><div class="cols">${col(['K','Q','R','B','N','P'],'White')}${col(['k','q','r','b','n','p'],'Black')}</div><button class="clr${cur==='.'?' cur':''}" data-p=".">Empty square</button>`;
+  P.classList.add('on');
+  const sr=btn.getBoundingClientRect(),pw=P.offsetWidth,ph=P.offsetHeight,vw=innerWidth,vh=innerHeight;
+  let x=sr.right+6;if(x+pw>vw-6)x=sr.left-pw-6;if(x<6)x=Math.max(6,Math.min(vw-pw-6,sr.left+sr.width/2-pw/2));
+  let y=sr.top+sr.height/2-ph/2;y=Math.max(6,Math.min(vh-ph-6,y));
+  P.style.left=(x+scrollX)+'px';P.style.top=(y+scrollY)+'px';
+  P.querySelector('button.cur,button[data-p]').focus({preventScroll:true});
+}
+$('pop').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-x')){closePop();return}
+  const q=closePop();if(!q)return;
+  S.ranks[q.r]=S.ranks[q.r].slice(0,q.f)+b.dataset.p+S.ranks[q.r].slice(q.f+1);
+  const qs='abcdefgh'[q.f]+(8-q.r);UNS.delete(qs);
+  if(READ.on){READ.user.add(qs);readInfo();if(READ.user.size>=64&&READ.ctl){READ.why='all';READ.ctl.abort()}}
+  changed();
+});
+$('board').addEventListener('click',e=>{const b=e.target.closest('.sq');if(!b)return;e.stopPropagation();
+  if(popSq&&popSq.r===+b.dataset.r&&popSq.f===+b.dataset.f){closePop();return}openPop(b)});
+document.addEventListener('click',e=>{if(popSq&&!e.target.closest('#pop'))closePop()});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&popSq)closePop()});
+const flash=()=>{const n=$('sideNote');n.classList.remove('flash');void n.offsetWidth;n.classList.add('flash')};
+$('sideW').onclick=()=>{S.side='w';sidePicked=true;changed();flash()};
+$('sideB').onclick=()=>{S.side='b';sidePicked=true;changed();flash()};
+$('flip').onclick=()=>{S.ranks=S.ranks.slice().reverse().map(r=>r.split('').reverse().join(''));changed()};
+/* Chess960 by Scharnagl numbering: bishops on opposite colours, king between the rooks */
+function chess960(n){
+  const r=Array(8).fill(null);
+  r[2*(n%4)+1]='B';n=Math.floor(n/4);        // light-squared bishop: b,d,f,h
+  r[2*(n%4)]='B';n=Math.floor(n/4);          // dark-squared bishop: a,c,e,g
+  const free=()=>r.map((x,i)=>x?null:i).filter(i=>i!==null);
+  r[free()[n%6]]='Q';n=Math.floor(n/6);
+  const KRN=['NNRKR','NRNKR','NRKNR','NRKRN','RNNKR','RNKNR','RNKRN','RKNNR','RKNRN','RKRNN'][n];
+  free().forEach((i,k)=>r[i]=KRN[k]);
+  return r.join('');
+}
+function rand960(){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%960}
+let undoRanks=null;
+$('setupGo').onclick=()=>{
+  const v=$('setupSel').value;undoRanks={ranks:S.ranks.slice(),side:S.side};
+  let msg;
+  if(v==='std'){S.ranks=START.slice();msg='Standard starting position set.'}
+  else if(v==='empty'){S.ranks=Array(8).fill('........');msg='Board cleared. Tap squares to add pieces.'}
+  else{const n=rand960(),back=chess960(n);
+    S.ranks=[back.toLowerCase(),'pppppppp','........','........','........','........','PPPPPPPP',back];
+    msg='Chess960 position #'+n+': '+back+'. Bishops are on opposite colours and the king is between the rooks.'+(n===518?' (This one happens to be the standard setup!)':'')}
+  S.side='w';UNS.clear();changed();
+  const m=$('setupMsg');m.textContent=msg+' ';
+  const u=document.createElement('button');u.className='sec';u.textContent='Undo';
+  u.onclick=()=>{if(!undoRanks)return;S.ranks=undoRanks.ranks;S.side=undoRanks.side;undoRanks=null;changed();m.textContent='Undone. The board is back as it was.'};
+  m.append(u);
+  if(v==='960'){const again=document.createElement('button');again.className='sec';again.textContent='Another 960';again.onclick=()=>{$('setupSel').value='960';$('setupGo').click()};m.append(again)}
+};
+$('fen').addEventListener('change',()=>{
+  const p=$('fen').value.trim().split(/\s+/);const rows=(p[0]||'').split('/');
+  if(rows.length!==8){$('fenErr').textContent='That FEN doesn’t have 8 ranks.';return}
+  const out=rows.map(r=>r.replace(/\d/g,d=>'.'.repeat(+d)));
+  if(out.some(r=>r.length!==8||/[^.KQRBNPkqrbnp]/.test(r))){$('fenErr').textContent='That FEN has a rank that isn’t 8 squares.';return}
+  S.ranks=out;if(p[1]==='b'||p[1]==='w')S.side=p[1];changed();
+});
+
+/* ---------- photo reading ---------- */
+async function shrink(file){
+  const img=await createImageBitmap(file).catch(()=>null);
+  if(!img)return file;
+  const m=1600,s=Math.min(1,m/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+  c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.88));
+}
+const PROMPT=`This is a photo of a physical chess board. Work out which piece stands on each of the 64 squares.
+Orient the board with the coordinate letters/numbers printed on the board edge if visible (files a-h, ranks 1-8). With no labels, assume White started at the bottom of the photo.
+Ignore pieces standing off the board. Light pieces are White, dark pieces are Black.
+Piece shapes: king = tallest with cross/knob on top, queen = crown, bishop = slit/mitre head, knight = horse head, rook = castle top, pawn = small round head.
+
+Reply in exactly this format and nothing else:
+FEN: <piece-placement field of a FEN, rank 8 first, e.g. rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR>
+UNSURE: <comma-separated list of the squares you are not confident about, e.g. d6, e2 — or none>`;
+
+let ACODE='';try{ACODE=localStorage.getItem('bs-code')||''}catch(_){}
+const blobB64=b=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=rej;r.readAsDataURL(b)});
+async function readViaServer(img,tier,signal){
+  const box=$('acode');if(box&&box.value.trim()){ACODE=box.value.trim();try{localStorage.setItem('bs-code',ACODE)}catch(_){}}
+  const image=await blobB64(img);
+  let r;try{r=await fetch('/api/read-board',{method:'POST',headers:{'content-type':'application/json'},signal,body:JSON.stringify({image,mediaType:img.type||'image/jpeg',side:S.side,tier,code:ACODE})})}
+  catch(e){if(e&&e.name==='AbortError')throw {code:'cancelled'};throw {code:'network',message:'Couldn\u2019t reach the server. Check your connection.'}}
+  const j=await r.json().catch(()=>({}));
+  if(r.status===401){$('codeRow').style.display='block';throw {code:'need_code',message:ACODE?'That access code isn\u2019t right. Check it and try again.':'Enter the access code above, then tap Read board with Claude again.'}}
+  if(!r.ok)throw {code:'server',message:j.error||('Server error '+r.status),raw:j.raw};
+  $('codeRow').style.display='none';
+  return {text:'FEN: '+String(j.placement||'')+'\nUNSURE: '+((j.unsure||[]).join(', ')||'none'),modelTierApplied:tier};
+}
+
+function showRaw(t){const d=$('raw');if(!t){d.style.display='none';return}d.style.display='block';$('rawt').textContent=t.slice(0,3000)}
+function parseBoard(t){
+  const fix=r=>{r=r.replace(/[\s,|]/g,'').replace(/[-_0·]/g,'.').replace(/\d/g,d=>'.'.repeat(+d));r=r.replace(/[^KQRBNPkqrbnp.]/g,'');return r.length?r.padEnd(8,'.').slice(0,8):null};
+  // 1) a FEN-like placement field
+  const m=t.match(/[KQRBNPkqrbnp1-8]{1,8}(\/[KQRBNPkqrbnp1-8]{1,8}){7}/);
+  if(m){const rows=m[0].split('/').map(fix);if(rows.every(Boolean))return rows}
+  // 2) JSON with a ranks/board array
+  try{const j=JSON.parse((t.match(/\{[\s\S]*\}/)||[''])[0]);const a=j.ranks||j.board||j.rows;
+    if(Array.isArray(a)&&a.length===8){const rows=a.map(x=>fix(Array.isArray(x)?x.join(''):String(x)));if(rows.every(Boolean))return rows}}catch(_){}
+  // 3) eight lines of 8 squares as a text grid
+  const lines=t.split('\n').map(l=>l.replace(/^\s*\d\s*[|:]?/,'').replace(/[|\s]/g,'')).filter(l=>/^[KQRBNPkqrbnp.\-_]{8}$/.test(l));
+  if(lines.length>=8)return lines.slice(0,8).map(fix);
+  return null;
+}
+$('camBtn').onclick=()=>$('photo').click();
+$('fileBtn').onclick=()=>$('pfile').click();
+for(const id of ['photo','pfile'])$(id).addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(f)handleFile(f)});
+const dz=$('drop');
+for(const t of ['dragenter','dragover'])addEventListener(t,e=>{if([...(e.dataTransfer?.types||[])].includes('Files')){e.preventDefault();dz.classList.add('over')}});
+addEventListener('dragleave',e=>{if(!e.relatedTarget)dz.classList.remove('over')});
+addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');const f=[...(e.dataTransfer?.files||[])].find(x=>x.type.startsWith('image/'));if(f)handleFile(f);else $('status').textContent='That wasn\u2019t an image file.'});
+addEventListener('paste',e=>{if(e.target.closest&&e.target.closest('input,textarea'))return;const it=[...(e.clipboardData?.items||[])].find(x=>x.type.startsWith('image/'));if(!it)return;e.preventDefault();const f=it.getAsFile();if(f)handleFile(f)});
+let PHOTO=null,PHOTO_URL='';
+function readInfo(){
+  const n=READ.user.size;
+  $('rbTxt').textContent=(READ.phase||'Claude is reading your photo.')+' '+(n?'You\u2019ve filled '+n+' square'+(n>1?'s':'')+': Claude\u2019s answer will be ignored there.':'Tap any square to fill it yourself while you wait.')+(n?' Fill all 64 to finish straight away.':'');
+}
+const QNAME={quick:'Haiku (clear photo)',default:'Sonnet (normal photo)',complex:'Opus (blurry photo)'};
+let QUAL='default';try{const q=localStorage.getItem('bs-qual2');if(q in QNAME)QUAL=q}catch(_){}
+function showQual(){
+  for(const b of document.querySelectorAll('#qual .seg button'))b.setAttribute('aria-pressed',b.dataset.q===QUAL);
+  $('qualNote').textContent={quick:'Fastest, usually a few seconds. Best when the photo is sharp and taken from straight above.',default:'Recommended. A good balance of speed and accuracy for most photos.',complex:'Slowest but most careful. Best for blurry, angled or crowded photos.'}[QUAL];
+}
+function dataUrlBlob(u){const m=u.match(/^data:([^;]+);base64,(.*)$/);if(!m)return null;const b=atob(m[2]),a=new Uint8Array(b.length);for(let i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return new Blob([a],{type:m[1]})}
+document.querySelectorAll('#qual .seg button').forEach(b=>b.onclick=()=>{
+  if(b.dataset.q===QUAL)return;
+  QUAL=b.dataset.q;try{localStorage.setItem('bs-qual2',QUAL)}catch(_){}showQual();
+  const f=PHOTO||(PHOTO_URL?dataUrlBlob(PHOTO_URL):null);
+  if(f&&MODE!=='live'){$('qualNote').textContent='Re-reading your photo with '+QNAME[QUAL].replace(/ \(.*\)/,'')+'…';handleFile(f,true)}
+});
+showQual();
+function estSecs(){
+  let h=[];try{h=JSON.parse(localStorage.getItem('bs-read-secs-'+QUAL)||'[]')}catch(_){}
+  h=h.filter(x=>typeof x==='number'&&x>3&&x<600);
+  if(!h.length)return {quick:12,default:25,complex:45}[QUAL]||45;
+  const avg=h.reduce((a,b)=>a+b,0)/h.length;return Math.max(10,Math.round(avg*1.1));
+}
+function recordSecs(x,tier){tier=tier||QUAL;if(!(x>2&&x<600))return;try{const h=JSON.parse(localStorage.getItem('bs-read-secs-'+tier)||'[]').filter(v=>typeof v==='number');h.push(x);localStorage.setItem('bs-read-secs-'+tier,JSON.stringify(h.slice(-5)))}catch(_){}}
+function endRead(){READ.on=false;clearInterval(READ.tick);$('readBar').classList.remove('on')}
+$('rbStop').onclick=()=>{if(READ.on&&READ.ctl){READ.why='stop';READ.ctl.abort()}};
+async function handleFile(f,again,keep){
+  if(READ.on&&READ.ctl){READ.why='new';READ.ctl.abort()}
+  endRead();
+  const keepSq=keep?SQ_ALL.filter((q,i)=>S.ranks[i>>3][i&7]!=='.'):[];
+  if(!keep){S.ranks=Array(8).fill('........');$('setupSel').value='empty'}UNS.clear();undoRanks=null;
+  if(!keep)$('setupMsg').textContent=(again?'Re-reading the photo with a different model, so the board was set to Empty.':'New photo added, so the board was set to Empty.')+' Claude fills it in as it reads, and you can fill squares too.';
+  READ={on:false,user:new Set(keepSq),ctl:null,why:''};changed();
+  if(!again){PHOTO=f;PHOTO_URL='';if(GAME)savePhoto()}
+  $('readBtn').style.display='inline-flex';
+  const u=URL.createObjectURL(f);$('thumb').src=u;$('zimg').src=u;$('ref').src=u;$('refw').classList.add('on');$('thumb').style.display='block';$('zoomBtn').style.display='inline-flex';
+  const st=t=>$('status').textContent=t;
+  if(MODE==='live'&&!keep&&!again){$('setupMsg').textContent='';st('Photo added. Tap \u201cRead board with Claude\u201d to fill the board, fill squares yourself, or just tap Complete to save the photo for later.');return}
+  st('Sending the photo…');
+  let img;
+  try{img=await shrink(f)}catch(_){img=f}
+  const t0=Date.now();
+  const me=READ;me.on=true;me.ctl=new AbortController();me.phase='Claude is studying your photo.';
+  $('readBar').classList.add('on');$('rbT').textContent='0s';readInfo();
+  const est=estSecs();
+  const showT=()=>{const e=Math.round((Date.now()-t0)/1000);$('rbT').textContent=e+'s';
+    const over=e>est;$('rbPg').classList.toggle('over',over);
+    $('rbBar').style.width=Math.min(100,e/est*100)+'%';
+    $('rbE').textContent=over?'taking longer than the usual ~'+est+'s':'estimated ~'+est+'s · about '+(est-e)+'s left';};
+  showT();me.tick=setInterval(showT,1000);
+  st('Reading the board\u2026 the timer is at the top of the screen.');
+  $('cmp').scrollIntoView({behavior:'smooth',block:'start'});
+  try{
+    const tier=QUAL;const res=await readViaServer(img,tier,me.ctl.signal);
+    if(READ!==me)return;
+    const secs=Math.round((Date.now()-t0)/1000);endRead();recordSecs(secs,tier);
+    const usedTier=res.modelTierApplied||tier;
+    const raw=res.text||'';
+    const rk=parseBoard(raw);
+    if(!rk){st('Claude replied but the app couldn\u2019t find a board in it. Try again, or set it up by hand.');showRaw(raw);return}
+    let kept=0;
+    rk.forEach((row,r)=>[...row].forEach((ch,fl)=>{const sq='abcdefgh'[fl]+(8-r);if(me.user.has(sq)){kept++;return}S.ranks[r]=S.ranks[r].slice(0,fl)+ch+S.ranks[r].slice(fl+1)}));
+    const un=(raw.match(/UNSURE:\s*(.+)/i)||[])[1]||'';
+    UNS=new Set((un.match(/\b[a-h][1-8]\b/gi)||[]).map(x=>x.toLowerCase()).filter(x=>!me.user.has(x)));
+    changed();showRaw('');
+    $('cmp').scrollIntoView({behavior:'smooth',block:'start'});
+    st('Board read in '+secs+'s by '+(QNAME[usedTier]||usedTier).replace(/ \(.*\)/,'')+''+' \u2714 '+(kept?kept+' square(s) kept as you filled them. ':'')+(UNS.size?'Claude isn\u2019t sure about '+[...UNS].join(', ')+': they\u2019re marked with a dashed outline and \u201c?\u201d. Tap one to confirm or fix it.':'Claude was confident about every square. Still give it a quick check.'));
+  }catch(err){
+    if(READ!==me)return;
+    const secs=Math.round((Date.now()-t0)/1000);endRead();
+    const c=err&&err.code||'unknown';
+    if(c==='cancelled'){st(me.why==='all'?'You filled every square, so Claude was stopped after '+secs+'s. Check the board below.':me.why==='new'?'':'Reading stopped after '+secs+'s. Fill in the rest by tapping squares.');return}
+    const msg={rate_limited:'Too many requests or usage limit reached. Wait a bit and try again.',
+      not_granted:'Claude wasn’t allowed to run for this app. Reload and tap Allow when asked.',
+      image_rejected:'That image format wasn’t accepted. Try a screenshot of the photo, or a JPEG.',
+      images_unavailable:'This view can’t send images. Try opening the app on claude.ai in a web browser.',
+      invalid_json:'Claude’s reply couldn’t be read. Tap the photo button and try again.',
+      refused:'Claude declined that image. Try another photo.',
+      session_expired:'Your session expired. Sign in again and reload.'}[c]||'Something went wrong reading the photo.';
+    if(c==='need_code'||c==='server'||c==='network'){st(err.message);if(err.raw)showRaw(String(err.raw));return}
+    st(msg+' (error: '+c+')');
+  }
+}
+
+/* ---------- engine ---------- */
+let eng=null,busy=false,timer=null,afterAnalyse=null;
+function engine(){
+  if(eng)return eng;
+  const src="importScripts('https://cdnjs.cloudflare.com/ajax/libs/stockfish.js/10.0.2/stockfish.js');";
+  eng=new Worker(URL.createObjectURL(new Blob([src],{type:'application/javascript'})));
+  eng.postMessage('uci');eng.postMessage('setoption name MultiPV value 3');
+  return eng;
+}
+function toSan(f,pv){
+  const c=new Chess(f);const t=f.split(' ');let n=+t[5]||1,w=t[1]==='w',out=[];
+  for(const m of pv.slice(0,10)){
+    const mv=c.move({from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]});if(!mv)break;
+    if(w)out.push(n+'. '+mv.san);else out.push((out.length?'':n+'… ')+mv.san);
+    if(!w)n++;w=!w;
+  }
+  return out.join(' ');
+}
+function fmt(l){ // l.cp / l.mate from White's view
+  if(l.mate!=null)return (l.mate>0?'#':'#-')+Math.abs(l.mate);
+  const p=l.cp/100;return (p>0?'+':'')+p.toFixed(1);
+}
+function verdict(l){
+  if(l.mate!=null)return (l.mate>0?'White':'Black')+' has a forced mate';
+  const p=l.cp/100,a=Math.abs(p),who=p>0?'White':'Black';
+  if(a<0.3)return 'Equal position';
+  if(a<1)return who+' is slightly better';
+  if(a<2)return who+' is clearly better';
+  return who+' is winning';
+}
+$('go').onclick=()=>{
+  if(busy||!check())return;
+  if(!window.Chess){$('prog').textContent='The chess library didn’t load. Check your connection and reload.';return}
+  const f=fen();busy=true;$('go').disabled=true;
+  $('prog').textContent='Starting engine…';
+  let w;try{w=engine()}catch(e){$('prog').textContent='The engine couldn’t start here. Use the Lichess link instead.';busy=false;$('go').disabled=false;showLinks(f);return}
+  const L={};let depth=0;const flipSign=S.side==='b'?-1:1;
+  const finish=()=>{clearTimeout(timer);busy=false;$('go').disabled=false;
+    const ls=Object.keys(L).sort((a,b)=>a-b).map(k=>L[k]);
+    if(!ls.length){afterAnalyse=null;$('prog').textContent='No result. Is the position legal (e.g. not checkmate or stalemate)?';return}
+    $('prog').textContent='Done — depth '+depth+'.';show(f,ls);if(GAME)scheduleSave();saveEvalToHL(f,ls[0]);if(afterAnalyse){const g=afterAnalyse;afterAnalyse=null;g()}};
+  w.onmessage=e=>{
+    const s=String(e.data);
+    if(s.startsWith('info')&&s.includes(' pv ')){
+      const d=+(s.match(/ depth (\d+)/)||[])[1],mp=+(s.match(/ multipv (\d+)/)||[0,1])[1];
+      const cp=s.match(/ score cp (-?\d+)/),mt=s.match(/ score mate (-?\d+)/);
+      const pv=s.split(' pv ')[1].trim().split(' ');
+      if(d>=depth){depth=d;
+        L[mp]={cp:cp?flipSign*+cp[1]:null,mate:mt?flipSign*+mt[1]:null,pv};
+        $('prog').textContent='Thinking… depth '+d+' of 18';
+        if(mp===1&&d>=8)show(f,Object.keys(L).sort((a,b)=>a-b).map(k=>L[k]));}
+    } else if(s.startsWith('bestmove'))finish();
+  };
+  w.onerror=()=>{afterAnalyse=null;clearTimeout(timer);busy=false;$('go').disabled=false;$('prog').textContent='The engine couldn’t run here. Use the Lichess link instead.';showLinks(f)};
+  w.postMessage('ucinewgame');w.postMessage('position fen '+f);w.postMessage('go depth 18');
+  timer=setTimeout(()=>w.postMessage('stop'),30000);
+};
+function showLinks(f){
+  $('res').style.display='block';
+  $('lichess').href='https://lichess.org/analysis/'+f.replace(/ /g,'_');
+}
+function show(f,ls){
+  showLinks(f);LAST={f,ls};$('runDemo').disabled=false;
+  const b=ls[0];
+  $('verdict').textContent=verdict(b);
+  $('evtxt').textContent='Evaluation '+fmt(b)+' (plus = White is better, minus = Black is better)';
+  const share=b.mate!=null?(b.mate>0?100:0):50+50*(2/(1+Math.exp(-0.004*b.cp))-1);
+  $('barW').style.width=share.toFixed(1)+'%';
+  $('lines').innerHTML=ls.map((l,i)=>`<li data-i="${i}" title="Tap to demo this line"><b>${esc(fmt(l))}</b><span>${esc(toSan(f,l.pv))}</span></li>`).join('');
+}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(fen());$('copy').textContent='Copied'}catch(e){$('copy').textContent='Copy failed — use the FEN box'}setTimeout(()=>$('copy').textContent='Copy FEN',1800)};
+
+/* ---------- demo ---------- */
+let LAST=null,D=null,dTimer=null;
+function buildDemo(f,l,idx){
+  const c=new Chess(f);const frames=[{b:c.board(),cap:'Starting position',hl:[]}];
+  const t=f.split(' ');let n=+t[5]||1,w=t[1]==='w';
+  for(const m of l.pv.slice(0,12)){
+    const mv=c.move({from:m.slice(0,2),to:m.slice(2,4),promotion:m[4]});if(!mv)break;
+    frames.push({b:c.board(),cap:(w?n+'. ':n+'… ')+mv.san+(w?' (White)':' (Black)'),hl:[mv.from,mv.to]});
+    if(!w)n++;w=!w;
+  }
+  return {frames,i:0,idx,l};
+}
+function drawDemo(){
+  const fr=D.frames[D.i];let h='';
+  for(let r=0;r<8;r++)for(let fl=0;fl<8;fl++){
+    const p=fr.b[r][fl];const sq='abcdefgh'[fl]+(8-r);
+    const ch=p?(p.color==='w'?p.type.toUpperCase():p.type):'.';
+    h+=`<div class="${(r+fl)%2?'d':'l'}${fr.hl.includes(sq)?' hl':''}">${glyph(ch)}</div>`;
+  }
+  $('dboard').innerHTML=h;
+  $('dcap').textContent=fr.cap+(D.i?'  — move '+D.i+' of '+(D.frames.length-1):'');
+  $('dsub').textContent='Line '+(D.idx+1)+' · evaluation '+fmt(D.l)+' · '+verdict(D.l);
+  for(const li of $('lines').children)li.classList.toggle('sel',+li.dataset.i===D.idx);
+}
+function dstop(){clearInterval(dTimer);dTimer=null;$('dplay').textContent='▶ Play'}
+function dplay(){
+  if(dTimer){dstop();return}
+  if(D.i>=D.frames.length-1)D.i=0;
+  $('dplay').textContent='⏸ Pause';drawDemo();
+  dTimer=setInterval(()=>{if(D.i>=D.frames.length-1){dstop();return}D.i++;drawDemo()},1300);
+}
+function runDemo(idx){
+  if(!LAST)return;dstop();
+  D=buildDemo(LAST.f,LAST.ls[idx],idx);$('demo').classList.add('on');drawDemo();
+  $('rerun').style.display='flex';$('rerunHint').style.display='block';
+  $('demo').scrollIntoView({behavior:'smooth',block:'start'});
+  setTimeout(dplay,700);
+}
+$('runDemo').onclick=()=>runDemo(0);
+$('rerun').onclick=()=>{
+  if(busy)return;
+  dstop();D=null;LAST=null;
+  $('demo').classList.remove('on');$('dboard').innerHTML='';$('dcap').textContent='';$('dsub').textContent='';
+  $('lines').innerHTML='';$('verdict').textContent='';$('evtxt').textContent='';$('res').style.display='none';
+  $('runDemo').disabled=true;
+  if(!check()){$('prog').textContent='The board isn’t a legal position yet — fix it above, then tap Re-run.';$('cmp').scrollIntoView({behavior:'smooth'});return}
+  afterAnalyse=()=>runDemo(0);
+  $('prog').scrollIntoView({behavior:'smooth',block:'center'});
+  $('go').click();
+};
+$('lines').addEventListener('click',e=>{const li=e.target.closest('li');if(li)runDemo(+li.dataset.i)});
+$('dplay').onclick=()=>D&&dplay();
+$('dnext').onclick=()=>{if(!D)return;dstop();D.i=Math.min(D.i+1,D.frames.length-1);drawDemo()};
+$('dprev').onclick=()=>{if(!D)return;dstop();D.i=Math.max(D.i-1,0);drawDemo()};
+$('dstart').onclick=()=>{if(!D)return;dstop();D.i=0;drawDemo()};
+$('dend').onclick=()=>{if(!D)return;dstop();D.i=D.frames.length-1;drawDemo()};
+
+/* ---------- share ---------- */
+
+async function photoData(){
+  if(!PHOTO)return PHOTO_URL||'';
+  try{const img=await createImageBitmap(PHOTO);const m=1100,k=Math.min(1,m/Math.max(img.width,img.height));
+    const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}catch(_){return ''}
+}
+function framesFor(f,l){
+  return buildDemo(f,l,0).frames.map(fr=>({b:fr.b.map(r=>r.map(p=>p?(p.color==='w'?p.type.toUpperCase():p.type):'.').join('')).join(''),c:fr.cap,h:fr.hl}));
+}
+function summary(){
+  if(!LAST)return '';
+  const b=LAST.ls[0];
+  return ['Board snap analysis \u2014 '+(S.side==='w'?'White':'Black')+' to move',
+    verdict(b)+' (Stockfish '+fmt(b)+')',
+    ...LAST.ls.map((l,i)=>'Line '+(i+1)+' ['+fmt(l)+']: '+toSan(LAST.f,l.pv)),
+    'FEN: '+LAST.f,
+    'View on Lichess: https://lichess.org/analysis/'+LAST.f.replace(/ /g,'_')].join('\n');
+}
+async function report(){
+  const f=LAST.f,ls=LAST.ls,b=ls[0];
+  const ph=await photoData();
+  const data={fen:f,side:S.side==='w'?'White':'Black',verdict:verdict(b),ev:fmt(b),
+    lines:ls.map(l=>({ev:fmt(l),san:toSan(f,l.pv),fr:framesFor(f,l)})),
+    lichess:'https://lichess.org/analysis/'+f.replace(/ /g,'_'),date:new Date().toLocaleString()};
+  const share=b.mate!=null?(b.mate>0?100:0):50+50*(2/(1+Math.exp(-0.004*b.cp))-1);
+  const J=JSON.stringify(data).replace(/</g,'\\u003c');
+  return `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Chess position \u2014 ${esc(data.verdict)}</title>
+<style>:root{color-scheme:light dark;--bg:light-dark(#f6f1e7,#17110c);--ink:light-dark(#21170f,#f3e9d8);--mut:light-dark(#6f5f50,#b9a68f);--line:light-dark(#e3d7c3,#3a2b1f);--card:light-dark(#fff,#221912)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:#3a2416;color:#f0d9b5;padding:20px 16px}header h1{margin:0;font-size:clamp(26px,7vw,40px);line-height:1.1}header p{margin:6px 0 0;color:#e2c9a0}
+main{max-width:720px;margin:0 auto;padding:16px}.photo{width:100%;max-height:70vh;object-fit:contain;background:#0b0806;border-radius:8px;display:block}
+.bd{display:grid;grid-template-columns:repeat(8,1fr);width:min(100%,460px);aspect-ratio:1;border:6px solid #3a2416;border-radius:6px}
+.bd div{display:flex;align-items:center;justify-content:center;font-size:min(8.5vw,44px);line-height:1}.l{background:#f0d9b5}.d{background:#b58863}.hl.l{background:#f6eb72}.hl.d{background:#d9c64a}
+.w{color:#fff;text-shadow:0 0 1px #000,0 0 1px #000,0 0 2px #000}.b{color:#111}
+.bar{height:20px;border-radius:6px;background:#1b1b1b;overflow:hidden;border:1px solid var(--line);margin:8px 0 16px}.bar div{height:100%;background:#f4f4f4}
+ol{list-style:none;padding:0}li{padding:10px;border-top:1px solid var(--line);cursor:pointer;border-radius:8px}li.sel{background:light-dark(#e6f0fc,#1d2c40)}li b{display:inline-block;min-width:56px}li span{font-family:ui-monospace,monospace;font-size:14px}
+button{font:600 16px system-ui;min-height:44px;min-width:48px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}code{overflow-wrap:anywhere;font-size:13px}a{color:#2f7de1;font-weight:600}h2{margin:24px 0 8px;font-size:20px}.mut{color:var(--mut);font-size:14px}</style></head><body>
+<header><h1>${esc(data.verdict)}</h1><p>${esc(data.side)} to move \u00B7 Stockfish ${esc(data.ev)} \u00B7 shared from Board snap on ${esc(data.date)}</p></header>
+<main>
+${ph?`<h2>The board</h2><img class="photo" src="${ph}" alt="Photo of the chess board">`:''}
+<div class="bar" aria-hidden="true"><div style="width:${share.toFixed(1)}%"></div></div>
+<h2>Stockfish's suggested lines</h2><p class="mut">Plus = White is better, minus = Black is better. Tap a line to replay it below.</p>
+<ol id="ls"></ol>
+<h2>Replay</h2><div class="bd" id="bd"></div><p id="cap" style="font-weight:700;margin:10px 0 0"></p>
+<div class="ctl"><button id="s">\u23EE</button><button id="p">\u25C0</button><button id="pl">\u25B6 Play</button><button id="n">\u25B6</button><button id="e">\u23ED</button></div>
+<h2>Explore it yourself</h2><p><a href="${esc(data.lichess)}" target="_blank" rel="noopener">Open this position on Lichess</a></p><p class="mut">FEN: <code>${esc(f)}</code></p>
+</main>
+<script>{const D=${J};const G={K:'\\u265A',Q:'\\u265B',R:'\\u265C',B:'\\u265D',N:'\\u265E',P:'\\u265F'};
+const $=i=>document.getElementById(i);let L=0,I=0,T=null;
+$('ls').innerHTML=D.lines.map((l,i)=>'<li data-i="'+i+'"><b></b><span></span></li>').join('');
+[...$('ls').children].forEach((li,i)=>{li.querySelector('b').textContent=D.lines[i].ev;li.querySelector('span').textContent=D.lines[i].san});
+function draw(){const fr=D.lines[L].fr[I];let h='';for(let k=0;k<64;k++){const r=k>>3,f=k&7,c=fr.b[k],sq='abcdefgh'[f]+(8-r);
+h+='<div class="'+((r+f)%2?'d':'l')+(fr.h.includes(sq)?' hl':'')+'">'+(c==='.'?'':'<span class="'+(c===c.toUpperCase()?'w':'b')+'">'+G[c.toUpperCase()]+'\\uFE0E</span>')+'</div>'}
+$('bd').innerHTML=h;$('cap').textContent=fr.c+(I?' \\u2014 move '+I+' of '+(D.lines[L].fr.length-1):'');
+[...$('ls').children].forEach((li,i)=>li.classList.toggle('sel',i===L))}
+const stop=()=>{clearInterval(T);T=null;$('pl').textContent='\\u25B6 Play'};
+const last=()=>D.lines[L].fr.length-1;
+$('pl').onclick=()=>{if(T){stop();return}if(I>=last())I=0;$('pl').textContent='\\u23F8 Pause';draw();T=setInterval(()=>{if(I>=last()){stop();return}I++;draw()},1300)};
+$('n').onclick=()=>{stop();I=Math.min(I+1,last());draw()};$('p').onclick=()=>{stop();I=Math.max(I-1,0);draw()};
+$('s').onclick=()=>{stop();I=0;draw()};$('e').onclick=()=>{stop();I=last();draw()};
+$('ls').onclick=e=>{const li=e.target.closest('li');if(!li)return;stop();L=+li.dataset.i;I=0;draw();$('bd').scrollIntoView({behavior:'smooth',block:'center'})};
+draw()}<\/script></body></html>`;
+}
+$('dlRep').onclick=async()=>{
+  const m=$('shareMsg');
+  if(!LAST){m.textContent='Run an analysis first.';return}
+  m.textContent='Building report\u2026';
+  try{
+    const html=await report();
+    const name='chess-position-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.html';
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+    m.textContent='Saved as '+name+'. Send that file to your friend. It opens in any web browser.';
+  }catch(e){m.textContent='The download was cancelled or blocked'+(e&&e.code?' ('+e.code+')':'')+'. You can use \u201cCopy summary text\u201d instead.'}
+};
+$('cpSum').onclick=async()=>{
+  const m=$('shareMsg');if(!LAST){m.textContent='Run an analysis first.';return}
+  try{await navigator.clipboard.writeText(summary());m.textContent='Summary copied. Paste it into a message. It includes a Lichess link your friend can open.'}
+  catch(_){m.textContent='Couldn\u2019t copy automatically. Here it is to copy by hand:\n'+summary();m.style.whiteSpace='pre-wrap'}
+};
+
+/* ---------- live shared game ---------- */
+const APP_URL=location.origin+location.pathname;
+let GAME=null,unsubG=null,dbx=null,saveT=null,saving=Promise.resolve(),photoRev='',shownPhotoRev='',readOnly=false;
+const ME=Math.random().toString(36).slice(2,10);
+function changed(){render();scheduleSave()}
+/* ---------- shared storage on the Vercel server (/api/store) ---------- */
+let STORE_INFO=null;
+async function storeInfo(){if(STORE_INFO)return STORE_INFO;try{const r=await fetch('/api/store',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({op:'info'})});STORE_INFO=r.ok?await r.json():{storage:false}}catch(_){STORE_INFO={storage:false,offline:true}}return STORE_INFO}
+const RDB=(()=>{
+  const call=async body=>{
+    let r;try{r=await fetch('/api/store',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,code:ACODE})})}catch(_){throw {code:'unavailable',message:'Can\u2019t reach the server.'}}
+    const j=await r.json().catch(()=>({}));
+    if(r.status===401)throw {code:'need_code',message:'This app needs its access code to save. Tap your name on the home page to enter it.'};
+    if(r.status===404)throw {code:'invalid_argument',message:'Not found.'};
+    if(!r.ok)throw {code:j.code||'unavailable',message:j.error||('Server error '+r.status)};
+    return j;
+  };
+  const meta={fromCache:false,hasPendingWrites:false};
+  const snap=(path,j)=>({id:path.split('/').pop(),exists:!!j.exists,data:()=>j.exists?JSON.parse(JSON.stringify(j.data)):undefined,metadata:meta});
+  const subs=new Set();
+  const poll=()=>{if(document.visibilityState==='visible')subs.forEach(f=>f())};
+  setInterval(poll,6000);document.addEventListener('visibilitychange',poll);
+  const refresh=path=>{const col=path.split('/').slice(0,-1).join('/');subs.forEach(f=>{if(f.key===path||f.key===col)f()})};
+  function doc(path){return{id:path.split('/').pop(),path,
+    get:async()=>snap(path,await call({op:'get',path})),
+    set:async d=>{await call({op:'set',path,data:d});refresh(path)},
+    update:async d=>{await call({op:'update',path,data:d});refresh(path)},
+    delete:async()=>{},
+    onSnapshot:(next,err)=>{let last=null,dead=false;const f=async()=>{try{const j=await call({op:'get',path});const k=JSON.stringify(j);if(k===last||dead)return;last=k;next(snap(path,j))}catch(e){if(err&&!dead&&last===null)err(e)}};f.key=path;subs.add(f);f();return()=>{dead=true;subs.delete(f)}},
+    collection:sub=>collection(path+'/'+sub)}}
+  function collection(path,o={}){const q={path,
+    doc:id=>doc(path+'/'+(id||Math.random().toString(36).slice(2,10))),
+    orderBy:(f,dir)=>collection(path,{...o,f,dir}),limit:n=>collection(path,{...o,n}),
+    get:async()=>{const j=await call({op:'list',collection:path,orderBy:o.f,dir:o.dir,limit:o.n});const docs=(j.docs||[]).map(d=>snap(path+'/'+d.id,{exists:true,data:d.data}));return{docs,size:docs.length,empty:!docs.length,metadata:meta}},
+    onSnapshot:(next,err)=>{let last=null,dead=false;const f=async()=>{try{const sn=await q.get();const k=JSON.stringify(sn.docs.map(d=>[d.id,d.data()]));if(k===last||dead)return;last=k;next(sn)}catch(e){if(err&&!dead&&last===null)err(e)}};f.key=path;subs.add(f);f();return()=>{dead=true;subs.delete(f)}}};return q}
+  return{doc,collection};
+})();
+async function getDb(){const i=await storeInfo();return i.storage?RDB:null}
+function liveMsg(t){$('liveMsg').textContent=t}
+function banner(t){const b=$('banner');b.textContent=t||'';b.classList.toggle('on',!!t)}
+function scheduleSave(){if(!GAME||readOnly)return;clearTimeout(saveT);const gid=GAME;saveT=setTimeout(()=>{saving=saving.then(()=>saveGame(gid))},600)}
+async function saveGame(gid){
+  gid=gid||GAME;const db=await dbFor(gid);if(!db||!gid||gid!==GAME)return;
+  // Only write the fields this page owns, so the game link, saved colour and photo are never wiped
+  const data={ranks:S.ranks.slice(),side:S.side,results:LAST?{f:LAST.f,ls:LAST.ls}:null,by:ME,updated:Date.now()};
+  if(photoRev)data.photoRev=photoRev;
+  const ref=db.doc('games/'+gid);
+  try{
+    try{await ref.update(data)}
+    catch(e){
+      if(!(e&&e.code==='invalid_argument'))throw e;
+      const sn=await ref.get();if(sn.exists)throw e;
+      await ref.set({...data,photoRev:photoRev||'',...(SIDE_AT_SAVE?{sideAtSave:SIDE_AT_SAVE}:{}),...(G_MATCH?G_MATCH:{})});
+    }
+    banner(isLocal(gid)?'Saved on this device \u2714':'Live shared game \u00B7 saved \u2714')}
+  catch(e){if(e&&e.code==='invalid_argument'){readOnly=true;banner('Live shared game \u00B7 view only: your changes aren\u2019t saved for others');liveMsg('You can look and analyse, but your changes aren\u2019t saved for others. Ask the owner to invite you as an Editor.')}
+    else banner('Live shared game \u00B7 couldn\u2019t save ('+(e&&e.code||'error')+')')}
+}
+async function compressPhoto(){
+  const src=PHOTO;if(!src)return '';
+  const img=await createImageBitmap(src);
+  for(const [m,q] of [[1000,.78],[800,.7],[640,.62],[480,.55]]){
+    const k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');
+    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    const d=c.toDataURL('image/jpeg',q);if(d.length<230000)return d;
+  }
+  return '';
+}
+async function savePhoto(){
+  if(!GAME||readOnly||!PHOTO)return;const db=await dbFor(GAME);if(!db)return;
+  try{const d=await compressPhoto();if(!d)return;
+    const rev=Math.random().toString(36).slice(2,10);
+    await db.doc('games/'+GAME+'/media/photo').set({data:d,rev});
+    photoRev=rev;shownPhotoRev=rev;PHOTO_URL=d;scheduleSave();}
+  catch(e){if(e&&e.code==='invalid_argument'){readOnly=true}}
+}
+function setPhotoUrl(u){
+  for(const id of ['thumb','zimg','ref'])$(id).src=u;
+  $('refw').classList.add('on');$('thumb').style.display='block';$('zoomBtn').style.display='inline-flex';$('readBtn').style.display='inline-flex';
+}
+async function loadPhoto(rev){
+  const db=await dbFor(GAME);if(!db)return;
+  try{const sn=await db.doc('games/'+GAME+'/media/photo').get();if(!sn.exists)return;
+    const d=sn.data();const u=String(d.data||'');
+    if(!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u))return;
+    shownPhotoRev=rev;photoRev=rev;PHOTO=null;PHOTO_URL=u;setPhotoUrl(u);}catch(_){}
+}
+function evalSummary(b){
+  if(b.mate!=null)return {who:b.mate>0?'w':'b',amount:'M'+Math.abs(b.mate),text:(b.mate>0?'White':'Black')+' has mate in '+Math.abs(b.mate)};
+  const p=b.cp/100,a=Math.abs(p).toFixed(1);
+  if(Math.abs(p)<0.3)return {who:'=',amount:a,text:'Equal ('+(p>0?'+':p<0?'\u2212':'')+a+')'};
+  return {who:p>0?'w':'b',amount:a,text:(p>0?'White':'Black')+' better by '+a};
+}
+async function saveEvalToHL(f,b){
+  if(!GAME||!G_MATCH||!b)return;const db=await dbFor(G_MATCH.match);if(!db)return;
+  const e=evalSummary(b);
+  try{await db.doc('matches/'+G_MATCH.match+'/highlights/'+GAME).update({eval:{...e,fen:f,at:Date.now()}});
+    $('prog').textContent+=' Saved to the highlight: '+e.text+'.'}
+  catch(_){}
+}
+function applyRemote(d){
+  G_MATCH=typeof d.match==='string'&&/^m-[a-z0-9]{4,16}$/.test(d.match)?{match:d.match,matchName:String(d.matchName||'').slice(0,160)}:null;updBack();
+  SIDE_AT_SAVE=(d.sideAtSave==='w'||d.sideAtSave==='b')?d.sideAtSave:'';
+  if(SIDE_AT_SAVE){const n=$('savedSide');n.textContent='';
+    const b=document.createElement('b');b.textContent='Saved highlight: ';n.append(b,(d.sideAtSave==='w'?'White':'Black')+' to move was chosen when this position was saved'+(G_MATCH&&G_MATCH.matchName?' in '+G_MATCH.matchName:'')+'.');n.style.display='block'}
+  if(Array.isArray(d.ranks)&&d.ranks.length===8)S.ranks=d.ranks.map(r=>String(r).replace(/[^KQRBNPkqrbnp.]/g,'.').padEnd(8,'.').slice(0,8));
+  if(d.side==='w'||d.side==='b')S.side=d.side;
+  render();
+  const r=d.results;
+  if(r&&typeof r.f==='string'&&Array.isArray(r.ls)&&r.ls.length){
+    const ls=r.ls.map(l=>({cp:typeof l.cp==='number'?l.cp:null,mate:typeof l.mate==='number'?l.mate:null,pv:Array.isArray(l.pv)?l.pv.map(String).filter(m=>/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(m)):[]}));
+    try{show(r.f,ls);$('prog').textContent='Results shared in this game.'}catch(_){}
+  }
+  if(typeof d.photoRev==='string'&&d.photoRev&&d.photoRev!==shownPhotoRev)loadPhoto(d.photoRev);
+}
+async function joinGame(id,fresh){
+  const db=await dbFor(id);
+  if(!db){liveMsg('Live links need you to be signed in to Claude, and this view can’t reach saved games.');return}
+  unsubG?.();GAME=id;readOnly=false;
+  if(location.hash!=='#'+id)location.hash=id;
+  $('linkUrl').value=APP_URL+'#'+id;const loc=isLocal(id);$('linkBox').style.display=loc?'none':'block';$('liveHow').style.display=loc?'none':'block';if(loc)liveMsg('This position is saved on this device only, so it can\u2019t be shared as a live link.');
+  banner('Live shared game · connecting…');
+  let first=true;const to=setTimeout(()=>{if(first)banner('Live shared game · can’t reach the saved game yet…')},10000);
+  unsubG=db.doc('games/'+id).onSnapshot(sn=>{
+    if(!sn.exists){if(!sn.metadata.fromCache&&!fresh){clearTimeout(to);first=false;banner('');liveMsg('That shared game wasn’t found, or you don’t have access to it. Ask the owner to share the app with you.')}return}
+    if(!sn.metadata.fromCache){clearTimeout(to);first=false}
+    const d=sn.data();
+    if(d.by===ME)return;
+    applyRemote(d);banner('Live shared game · up to date');
+  },e=>{clearTimeout(to);banner('Live shared game · disconnected ('+(e&&e.code||'error')+')')});
+}
+$('mkLink').onclick=async()=>{
+  if(GAME){liveMsg('This game already has a link. Copy it below.');return}
+  const db=await getDb();if(!db){liveMsg('Live links need you to be signed in to Claude on claude.ai.');return}
+  const id='g-'+Math.random().toString(36).slice(2,10);
+  liveMsg('Creating link…');
+  await joinGame(id,true);
+  if(PHOTO)await savePhoto();
+  saving=saving.then(saveGame);await saving;
+  if(!readOnly)liveMsg('Link ready. Changes you make now are saved to it automatically.');
+};
+$('cpLink').onclick=async()=>{try{await navigator.clipboard.writeText($('linkUrl').value);liveMsg('Link copied — paste it to your friend.')}catch(_){$('linkUrl').select();liveMsg('Select the link above and copy it.')}};
+$('newGame').onclick=()=>{unsubG?.();unsubG=null;GAME=null;readOnly=false;photoRev='';shownPhotoRev='';history.replaceState(null,'','#analysis');
+  $('linkBox').style.display='none';$('liveHow').style.display='none';banner('');liveMsg('You’re working on a new, unshared game. The old link still works.')};
+function hashJoin(){const m=location.hash.match(/^#(g-[a-z0-9]{4,16})$/);if(m&&m[1]!==GAME)joinGame(m[1],false)}
+/* ---------- views: home / live / analysis ---------- */
+const SQ_ALL=[];for(let r=0;r<8;r++)for(let f=0;f<8;f++)SQ_ALL.push('abcdefgh'[f]+(8-r));
+function leaveGame(){clearTimeout(saveT);SIDE_AT_SAVE='';G_MATCH=null;document.body.classList.remove('from-game');$('savedSide').style.display='none';unsubG?.();unsubG=null;GAME=null;readOnly=false;photoRev='';shownPhotoRev='';banner('');$('linkBox').style.display='none';$('liveHow').style.display='none'}
+function resetWork(){
+  sidePicked=false;$('savedSide').style.display='none';
+  if(READ.on&&READ.ctl){READ.why='new';READ.ctl.abort()}endRead();
+  PHOTO=null;PHOTO_URL='';UNS.clear();
+  for(const id of ['thumb','zimg','ref'])$(id).removeAttribute('src');
+  $('thumb').style.display='none';$('zoomBtn').style.display='none';$('refw').classList.remove('on');$('readBtn').style.display='none';
+  $('status').textContent='';showRaw('');S.ranks=Array(8).fill('........');S.side='w';$('setupSel').value='empty';$('setupMsg').textContent='';
+  LAST=null;$('res').style.display='none';$('lines').innerHTML='';$('prog').textContent='';$('demo').classList.remove('on');$('runDemo').disabled=true;
+  render();
+}
+/* ---------- on-device storage for people who can't save to the shared store ---------- */
+const LDB=(()=>{
+  // Saved games live in this browser: documents in IndexedDB (lots of room for photos),
+  // with a small list of this device's game ids in localStorage so links can be recognised instantly.
+  const IDX='bs-l-ids';
+  const ls=(()=>{try{const t='bs-t';localStorage.setItem(t,'1');localStorage.removeItem(t);return localStorage}catch(_){return null}})();
+  const mem=new Map();let dbp=null;
+  const open=()=>dbp||(dbp=new Promise(res=>{try{const r=indexedDB.open('boardsnap',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>res(null);r.onblocked=()=>res(null)}catch(_){res(null)}}));
+  const tx=async(mode,fn)=>{const db=await open();if(!db)return fn(null);return new Promise((res,rej)=>{const t=db.transaction('kv',mode),st=t.objectStore('kv');const rq=fn(st);t.oncomplete=()=>res(rq&&rq.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||{code:'quota_exceeded'})})};
+  const get=async k=>{try{const v=await tx('readonly',st=>st?st.get(k):null);if(v!==undefined&&v!==null)return v}catch(_){}return mem.has(k)?mem.get(k):undefined};
+  const put=async(k,v)=>{try{const ok=await tx('readwrite',st=>{if(!st)return null;return v===undefined?st.delete(k):st.put(v,k)});if(ok===null&&!(await open()))throw 0;return}catch(e){if(await open())throw {code:'quota_exceeded',message:'This device is out of space for saved games.'}}
+    if(v===undefined)mem.delete(k);else mem.set(k,v)};
+  const L={};const fire=path=>{const col=path.split('/').slice(0,-1).join('/');for(const k of [path,col])(L[k]||[]).forEach(f=>{try{f()}catch(_){}})};
+  const snap=(path,v)=>({id:path.split('/').pop(),exists:v!==undefined,data:()=>v===undefined?undefined:JSON.parse(JSON.stringify(v)),metadata:{fromCache:false,hasPendingWrites:false}});
+  function doc(path){return{id:path.split('/').pop(),path,
+    get:async()=>snap(path,await get('d:'+path)),
+    set:async d=>{await put('d:'+path,JSON.parse(JSON.stringify(d)));const col=path.split('/').slice(0,-1).join('/'),id=path.split('/').pop();const ix=(await get('c:'+col))||[];if(!ix.includes(id)){ix.push(id);await put('c:'+col,ix)}setTimeout(()=>fire(path))},
+    update:async d=>{const cur=await get('d:'+path);if(cur===undefined)throw {code:'invalid_argument',message:'missing'};const merge=(a,b)=>{for(const k in b){if(b[k]&&typeof b[k]==='object'&&!Array.isArray(b[k])&&a[k]&&typeof a[k]==='object'&&!Array.isArray(a[k]))merge(a[k],b[k]);else a[k]=b[k]}return a};await put('d:'+path,merge(cur,JSON.parse(JSON.stringify(d))));setTimeout(()=>fire(path))},
+    delete:async()=>{await put('d:'+path,undefined);setTimeout(()=>fire(path))},
+    onSnapshot:(next)=>{const f=async()=>next(snap(path,await get('d:'+path)));(L[path]=L[path]||[]).push(f);setTimeout(f);return()=>{L[path]=(L[path]||[]).filter(x=>x!==f)}},
+    collection:sub=>collection(path+'/'+sub)}}
+  function collection(path,o={}){const q={path,
+    doc:id=>doc(path+'/'+(id||Math.random().toString(36).slice(2,10))),
+    orderBy:(f,dir)=>collection(path,{...o,f,dir}),limit:n=>collection(path,{...o,n}),
+    get:async()=>{const ids=(await get('c:'+path))||[];let docs=(await Promise.all(ids.map(async id=>snap(path+'/'+id,await get('d:'+path+'/'+id))))).filter(d=>d.exists);
+      if(o.f)docs.sort((a,b)=>{const x=a.data()[o.f],y=b.data()[o.f];return (x>y?1:x<y?-1:0)*(o.dir==='desc'?-1:1)});
+      if(o.n)docs=docs.slice(0,o.n);return{docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false,hasPendingWrites:false}}},
+    onSnapshot:(next)=>{const f=()=>q.get().then(next);(L[path]=L[path]||[]).push(f);setTimeout(f);return()=>{L[path]=(L[path]||[]).filter(x=>x!==f)}}};return q}
+  const ids=new Set((()=>{try{return JSON.parse((ls&&ls.getItem(IDX))||'[]')}catch(_){return[]}})());
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
+  return{doc,collection,ids,add:id=>{ids.add(id);try{ls&&ls.setItem(IDX,JSON.stringify([...ids]))}catch(_){}},ok:true};
+})();
+const isLocal=id=>LDB.ids.has(String(id||''));
+async function dbFor(id){return isLocal(id)?LDB:await getDb()}
+/* ---------- signed-out notice ---------- */
+document.getElementById('siRefresh').onclick=()=>{document.getElementById('siMsg').textContent='Reloading… If this bar is still here afterwards, use your browser\u2019s own refresh button, or open the app link again.';setTimeout(()=>location.reload(),400)};
+document.getElementById('siCopy').onclick=async()=>{const u='https://claude.ai/artifact/J71hy2WsuzQDJLTH3hjExf',m=document.getElementById('siMsg');try{await navigator.clipboard.writeText(u);m.textContent='Copied. After signing in, paste it into the address bar to come back here: '+u}catch(_){m.textContent='Copy this link and open it after signing in: '+u}};
+(async()=>{
+  return;
+  let db='wait';try{db=await Promise.race([window.claude.use('db'),new Promise(r=>setTimeout(()=>r('wait'),12000))])}catch(_){db=null}
+  if(db===null)document.body.classList.add('signed-out');
+})();
+/* ---------- public shares (baked into this page) ---------- */
+let SHARES={boards:{},games:{}};
+try{const j=JSON.parse(document.getElementById('bs-shares').textContent);if(j&&typeof j==='object'){SHARES={boards:j.boards||{},games:j.games||{}}}}catch(_){}
+const shareUrl=id=>APP_URL+'#'+id;
+const rid=()=>Math.random().toString(36).slice(2,10);
+function toast(t){const e=$('toast');e.textContent=t;e.classList.toggle('on',!!t);if(t)setTimeout(()=>e.classList.remove('on'),12000)}
+try{const t=sessionStorage.getItem('bs-toast');if(t){sessionStorage.removeItem('bs-toast');setTimeout(()=>toast(t),300)}}catch(_){}
+const okImg=u=>typeof u==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u);
+async function ownSource(){
+  for(const u of [location.pathname,'./index.html','./']){
+    try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)continue;const t=await r.text();if(t.includes('id="bs-shares"'))return t}catch(_){}
+  }
+  throw {code:'no_source'};
+}
+async function publishShares(mutate){
+  const art=await window.claude?.use?.('artifact');
+  if(!art)throw {code:'no_artifact'};
+  const src=await ownSource();
+  const m=src.match(/<script type="application\/json" id="bs-shares">([\s\S]*?)<\/script>/);
+  if(!m)throw {code:'no_block'};
+  let cur={boards:{},games:{}};try{const j=JSON.parse(m[1]);cur={boards:j.boards||{},games:j.games||{}}}catch(_){}
+  mutate(cur);
+  const J=JSON.stringify(cur).replace(/</g,'\\u003c');
+  const html=src.slice(0,m.index)+'<script type="application/json" id="bs-shares">'+J+'<\/script>'+src.slice(m.index+m[0].length);
+  // keep only this app's own markup: drop anything the viewer injected into <head> when serving the page
+  const hi=html.indexOf('</head>');
+  let clean=html;
+  if(hi>0){const head=html.slice(0,hi).replace(/<script\b[\s\S]*?<\/script>/gi,'').replace(/<meta[^>]+http-equiv[^>]*>/gi,'').replace(/<base\b[^>]*>/gi,'');clean=head+html.slice(hi)}
+  if(!clean.startsWith('<!DOCTYPE html>'))clean='<!DOCTYPE html>\n'+clean.replace(/^[\s\S]*?(<html)/i,'$1');
+  if(clean.length>15e6)throw {code:'too_big'};
+  await art.publish(clean);
+}
+function shareErr(e){const c=e&&e.code||'error';return ({not_granted:'Only the app\u2019s owner or editors can create share links.',not_writer:'Only the app\u2019s owner or editors can create share links.',no_artifact:'Share links can only be made from Board snap on claude.ai, signed in as its owner.',conflict:'Someone else changed the app at the same moment. Tap Share again.',too_big:'The app is full of shared snapshots. Ask Claude to clear out old ones.',no_source:'Couldn\u2019t read the app\u2019s own page to add the snapshot.',device_game:'Games saved on this device can\u2019t be shared as a public link. Only games saved in the app\u2019s shared storage can.'}[c]||'Couldn\u2019t create the link')+' ('+c+')'}
+async function copyNow(u){try{await navigator.clipboard.writeText(u);return true}catch(_){return false}}
+$('shareBoard').onclick=async()=>{
+  const m=$('shareMsg'),b=$('shareBoard');
+  const id='sb-'+(GAME?GAME.slice(2):rid());const u=shareUrl(id);
+  const copied=copyNow(u);
+  if(!PHOTO&&!PHOTO_URL&&S.ranks.join('')==='.'.repeat(64)){m.textContent='Add a photo or set up the board first.';return}
+  b.disabled=true;m.textContent='Creating the shared board\u2026';
+  try{
+    let photo='';if(PHOTO){photo=await compressPhoto()}else if(okImg(PHOTO_URL))photo=PHOTO_URL;
+    const ev=LAST&&LAST.f===fen()&&LAST.ls&&LAST.ls[0]?evalSummary(LAST.ls[0]):null;
+    const rec={created:Date.now(),title:G_MATCH&&G_MATCH.matchName?'Highlight from '+G_MATCH.matchName:'Shared position',ranks:S.ranks.slice(),side:S.side,sideAtSave:SIDE_AT_SAVE||'',eval:ev?{who:ev.who,text:ev.text}:null,photo,players:G_MATCH&&MATCH.data?{white:MATCH.data.white,black:MATCH.data.black}:null};
+    const ok=await copied;
+    try{sessionStorage.setItem('bs-toast',(ok?'Shared board link copied: ':'Shared board link (copy it): ')+u)}catch(_){}
+    m.textContent=(ok?'Link copied: ':'Link: ')+u+' \u2014 saving the snapshot, the page will refresh\u2026';
+    await publishShares(cur=>{const old=cur.boards[id];if(old&&old.game)rec.game=old.game;if(old&&old.players&&!rec.players)rec.players=old.players;cur.boards[id]=rec});
+  }catch(e){m.textContent=shareErr(e);try{sessionStorage.removeItem('bs-toast')}catch(_){}}
+  b.disabled=false;
+};
+async function shareGame(mid,btn,msgEl){
+  const sid='sg-'+mid.slice(2),u=shareUrl(sid),old=btn.textContent,say=t=>{if(msgEl)msgEl.textContent=t};
+  const copied=copyNow(u);
+  btn.disabled=true;btn.textContent='Preparing\u2026';
+  try{
+    if(isLocal(mid))throw {code:'device_game'};
+    const db=await getDb();if(!db)throw {code:'no_db'};
+    const ms=await db.doc('matches/'+mid).get();if(!ms.exists)throw {code:'no_game'};
+    const md=ms.data();
+    const hs=await db.collection('matches/'+mid+'/highlights').orderBy('created','desc').limit(100).get();
+    const boards={},items=[];
+    for(const d of hs.docs){
+      const h=d.data(),gid=String(h.gid||d.id);if(!/^g-[a-z0-9]{4,16}$/.test(gid))continue;
+      say('Collecting highlight '+(items.length+1)+' of '+hs.size+'\u2026');
+      let ranks=null,side=h.side==='b'?'b':'w',photo='';
+      try{const g=await db.doc('games/'+gid).get();if(g.exists){const gd=g.data();if(Array.isArray(gd.ranks)&&gd.ranks.length===8)ranks=gd.ranks.map(r=>String(r).replace(/[^KQRBNPkqrbnp.]/g,'.').padEnd(8,'.').slice(0,8));if(gd.side==='w'||gd.side==='b')side=gd.side}}catch(_){}
+      if(!ranks){const p=String(h.fen||'8/8/8/8/8/8/8/8').split(' ')[0].split('/');ranks=p.length===8?p.map(r=>r.replace(/\d/g,x=>'.'.repeat(+x)).padEnd(8,'.').slice(0,8)):Array(8).fill('........')}
+      try{const ph=await db.doc('games/'+gid+'/media/photo').get();if(ph.exists&&okImg(ph.data().data))photo=ph.data().data}catch(_){}
+      const ev=h.eval&&(h.eval.who==='w'||h.eval.who==='b'||h.eval.who==='=')?{who:h.eval.who,text:String(h.eval.text||'').slice(0,60)}:null;
+      const bid='sb-'+gid.slice(2);
+      boards[bid]={created:h.created||Date.now(),title:'Highlight from '+String(md.name||''),ranks,side,sideAtSave:h.sideAtSave==='w'||h.sideAtSave==='b'?h.sideAtSave:'',eval:ev,photo,players:{white:md.white,black:md.black},game:sid};
+      items.push(bid);
+    }
+    const ok=await copied;
+    const msg=(ok?'Shared game link copied: ':'Shared game link (copy it): ')+u;
+    try{sessionStorage.setItem('bs-toast',msg)}catch(_){}
+    say(msg+' \u2014 saving the snapshot, the page will refresh\u2026');
+    await publishShares(cur=>{Object.assign(cur.boards,boards);cur.games[sid]={name:String(md.name||''),white:md.white,black:md.black,status:md.status==='complete'?'complete':'ongoing',created:md.created||Date.now(),updated:Date.now(),items}});
+  }catch(e){say(e&&e.code==='no_db'?'Sharing a game needs you to be signed in to Claude.':shareErr(e));try{sessionStorage.removeItem('bs-toast')}catch(_){}btn.textContent=old}
+  btn.disabled=false;
+}
+function openSharedBoard(id){
+  const b=SHARES.boards[id];if(!b)return;
+  S.ranks=(Array.isArray(b.ranks)&&b.ranks.length===8?b.ranks:Array(8).fill('........')).map(r=>String(r).replace(/[^KQRBNPkqrbnp.]/g,'.').padEnd(8,'.').slice(0,8));
+  S.side=b.side==='b'?'b':'w';
+  if(okImg(b.photo)){PHOTO=null;PHOTO_URL=b.photo;setPhotoUrl(b.photo)}
+  const n=$('savedSide');n.textContent='';
+  const parts=[];if(b.sideAtSave==='w'||b.sideAtSave==='b')parts.push((b.sideAtSave==='w'?'White':'Black')+' to move was chosen when this was saved.');
+  if(b.eval&&b.eval.text)parts.push('Saved Stockfish result: '+String(b.eval.text)+'.');
+  if(parts.length){const bb=document.createElement('b');bb.textContent='Shared snapshot: ';n.append(bb,parts.join(' '));n.style.display='block'}
+  const pl=b.players&&b.players.white?clean(b.players.white)+' (White) vs '+clean(b.players.black)+' (Black)':'';
+  $('hTitle').textContent='Shared board';
+  $('hSub').textContent=String(b.title||'Shared position')+(pl&&!String(b.title||'').includes(pl)?' \u00B7 '+pl:'')+' \u00B7 shared '+fmtWhen(b.created||Date.now());
+  document.body.classList.toggle('in-sg',!!(b.game&&SHARES.games[b.game]));
+  $('backShared').onclick=()=>{location.hash=b.game};
+  render();
+}
+function openSharedGame(id){
+  const g=SHARES.games[id];if(!g)return;
+  $('hTitle').textContent=clean(g.white)+' vs '+clean(g.black);
+  $('hSub').textContent='Shared highlights \u00B7 '+String(g.name||'')+' \u00B7 '+(g.status==='complete'?'game complete':'game in progress');
+  const list=(g.items||[]).map(bid=>{const b=SHARES.boards[bid];if(!b)return null;
+    const f=(Array.isArray(b.ranks)?b.ranks:[]).map(r=>String(r).replace(/\.+/g,x=>x.length)).join('/')+' '+(b.side==='b'?'b':'w');
+    return {gid:bid,thumb:okImg(b.photo)?b.photo:'',hasPhoto:okImg(b.photo),created:b.created,side:b.side,fen:f,eval:b.eval}}).filter(Boolean);
+  drawHL(list,{shared:true,names:{white:g.white,black:g.black}});
+  if(!list.length)$('hlEmpty').textContent='This shared game has no highlights.';
+}
+function route(){
+  const h=location.hash;let v='home',mid='';
+  if(/^#g-[a-z0-9]{4,16}$/.test(h))v='analysis';
+  else if(h==='#analysis')v='analysis';
+  else if(h==='#live')v='gname';
+  else if(h==='#current')v='current';
+  else if(h==='#completed')v='completed';
+  else if(h==='#members')v='members';
+  else if(/^#u-[a-z0-9]{4,16}$/.test(h)){v='member';MEMBER_ID=h.slice(1)}
+  else if(/^#m-[a-z0-9]{4,16}$/.test(h)){v='live';mid=h.slice(1)}
+  else if(/^#v-[a-z0-9]{4,16}$/.test(h)){v='hlview';mid='m-'+h.slice(3)}
+  else if(/^#sb-[a-z0-9]{4,16}$/.test(h)&&SHARES.boards[h.slice(1)])v='sboard';
+  else if(/^#sg-[a-z0-9]{4,16}$/.test(h)&&SHARES.games[h.slice(1)])v='sgame';
+  if(v!=='analysis'&&GAME)leaveGame();
+  if(v==='analysis'&&h==='#analysis'&&GAME){leaveGame();resetWork()}
+  const workV=x=>x==='live'||x==='analysis'||x==='sboard';
+  if(workV(v)&&(MODE!==v||(v==='live'&&mid!==MATCH.id)||v==='sboard'))resetWork();
+  if(v!=='live'&&v!=='hlview'&&MATCH.id)leaveMatch();
+  MODE=v;document.body.dataset.view=v;closePop();if(v!=='sboard')document.body.classList.remove('in-sg');
+  $('hTitle').textContent={members:'Members',member:'Member',sboard:'Shared board',sgame:'Shared game',hlview:'Highlights',home:'Board snap',gname:'New live game',current:'Current games',completed:'Completed games',live:'Live game',analysis:'Analysis'}[v];
+  $('hSub').textContent={members:'Everyone who uses Board snap. Tap a member to see their games and highlights.',member:'Their games, newest first. Open one to see its highlights.',sboard:'',sgame:'',hlview:'Loading game\u2026',home:'Snap a chess board and let Claude and Stockfish do the rest.',gname:'Enter both players\u2019 names to start a game, or open one you\u2019ve already started.',current:'Games still in progress. Tap one to carry on adding highlights.',completed:'Finished games. Tap one to look back through its highlights.',live:'Snap the board as you play. Read it with Claude or fill it in yourself, then tap Complete to save it as a highlight.',analysis:'Photograph a chess board, check the pieces, say whose move it is, and get Stockfish\u2019s verdict and best lines.'}[v];
+  if(v==='analysis')hashJoin();
+  if(v==='sboard')openSharedBoard(h.slice(1));
+  if(v==='sgame')openSharedGame(h.slice(1));
+  if(v==='live'||v==='hlview')openMatch(mid);
+  if(v==='current'||v==='completed'||v==='member')watchMatches();
+  if(v==='members'){watchMatches();watchMembers()}
+  if(v==='member'){const mm=MEMBERS.find(x=>x.id===MEMBER_ID);if(mm)$('hTitle').textContent=cleanName(mm.name);else getDb().then(db=>db&&db.doc('members/'+MEMBER_ID).get().then(sn=>{if(sn.exists&&MODE==='member')$('hTitle').textContent=cleanName(sn.data().name)}).catch(()=>{}))}
+  if(v==='current'||v==='completed'||v==='members'||v==='member')$('listSwap').textContent=v==='current'?'Completed games \u2192':v==='completed'?'Current games \u2192':v==='member'?'\u2190 All members':'Current games \u2192';
+  if(v==='members')$('listSwap').onclick=()=>{location.hash='current'};else $('listSwap').onclick=()=>{location.hash=MODE==='current'?'completed':MODE==='completed'?'current':'members'};
+  if(v==='gname')gnPrev();
+  scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+$('goLive').onclick=()=>{location.hash='live'};
+/* ---------- games (matches) ---------- */
+let MATCH={id:'',data:null},unsubM=null,unsubML=null,ML=[],unsubLL=null,LL=[];
+const fmtWhen=t=>new Date(t).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const clean=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,40);
+function gameName(w,b,t){return w+' (White) vs '+b+' (Black) \u2014 '+fmtWhen(t)}
+function gnPrev(){const w=clean($('gnW').value),b=clean($('gnB').value);$('gnPreview').textContent=w&&b?'Game name: '+gameName(w,b,Date.now()):'Both names are needed. The game is named from them plus the date and time.'}
+$('gnW').addEventListener('input',gnPrev);$('gnB').addEventListener('input',gnPrev);
+$('gnForm').addEventListener('submit',async e=>{
+  e.preventDefault();const m=$('gnMsg');
+  const w=clean($('gnW').value),b=clean($('gnB').value);
+  if(!w||!b){m.textContent='Please fill in '+(!w&&!b?'both names':!w?'the White player\u2019s name':'the Black player\u2019s name')+'.';(!w?$('gnW'):$('gnB')).focus();return}
+  $('gnGo').disabled=true;m.textContent='Creating game\u2026';
+  const id='m-'+Math.random().toString(36).slice(2,10),t=Date.now();
+  const rec={white:w,black:b,name:gameName(w,b,t),created:t,updated:t,status:'ongoing',ownerId:ME_USER?ME_USER.id:'',ownerName:ME_USER?ME_USER.name:''};
+  let saved=false;const db=await getDb();
+  if(db){try{await db.doc('matches/'+id).set(rec);saved=true}catch(err){m.textContent=(err&&err.message)||('Couldn\u2019t create the game ('+(err&&err.code||'error')+').');$('gnGo').disabled=false;return}}
+  if(!saved){
+    if(!LDB.ok){m.textContent='This browser can\u2019t save games. Try another browser, or sign in and ask the app owner to invite you.';$('gnGo').disabled=false;return}
+    try{LDB.add(id);await LDB.doc('matches/'+id).set({...rec,device:true});saved=true}catch(err){m.textContent=(err&&err.message)||'Couldn\u2019t save the game on this device.';$('gnGo').disabled=false;return}
+  }
+  $('gnW').value='';$('gnB').value='';m.textContent='';location.hash=id;
+  $('gnGo').disabled=false;
+});
+$('toCurrent').onclick=()=>{location.hash='current'};$('toCompleted').onclick=()=>{location.hash='completed'};
+$('listNew').onclick=()=>{location.hash='live'};
+$('listSwap').onclick=()=>{location.hash=MODE==='current'?'completed':MODE==='completed'?'current':'members'};
+/* ---------- members ---------- */
+let ME_USER=null,PEOPLE=[],MEMBERS=[],unsubMem=null,MEMBER_ID='';
+try{ME_USER=JSON.parse(localStorage.getItem('bs-me')||'null')}catch(_){}
+try{PEOPLE=JSON.parse(localStorage.getItem('bs-people')||'[]')}catch(_){}
+if(!ME_USER||!/^u-[a-z0-9]{4,16}$/.test(ME_USER.id||''))ME_USER=null;
+PEOPLE=(Array.isArray(PEOPLE)?PEOPLE:[]).filter(p=>p&&/^u-[a-z0-9]{4,16}$/.test(p.id||'')&&p.name);
+const cleanName=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,30);
+function saveMe(u){ME_USER=u;PEOPLE=[u,...PEOPLE.filter(p=>p.id!==u.id)].slice(0,12);try{localStorage.setItem('bs-me',JSON.stringify(u));localStorage.setItem('bs-people',JSON.stringify(PEOPLE))}catch(_){}showWho()}
+function showWho(){const w=$('who');w.textContent='';
+  if(!ME_USER){const b=document.createElement('button');b.className='sec';b.textContent='Tell us your name';b.onclick=()=>openNameDlg('name');w.append(b);return}
+  const t=document.createElement('span');t.append('Using this device as ');const b=document.createElement('b');b.textContent=ME_USER.name;t.append(b);
+  const sw=document.createElement('button');sw.className='sec';sw.textContent='Not you? Switch';sw.onclick=()=>openNameDlg('name');w.append(t,sw)}
+async function api(body){
+  let r;try{r=await fetch('/api/store',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,code:ACODE})})}catch(_){throw {code:'unavailable',message:'Can\u2019t reach the server.'}}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw {code:j.code||('http_'+r.status),message:j.error||('Server error '+r.status)};return j;
+}
+async function touchMember(u){if(!(await getDb())||!u)return;try{await api({op:'touch',id:u.id})}catch(_){}}
+let DLG='name';
+async function openNameDlg(mode){
+  DLG=mode==='pin'?'pin':'name';
+  const info=await storeInfo();
+  $('ndCodeBox').style.display=info.codeRequired&&!ACODE?'block':'none';
+  $('ndX').style.display=ME_USER&&DLG==='name'?'inline-flex':'none';
+  $('ndName').value=DLG==='pin'?ME_USER.name:'';$('ndName').readOnly=DLG==='pin';$('ndPin').value='';$('ndMsg').textContent='';
+  $('ndPinBox').style.display=info.storage?'block':'none';
+  $('ndClaim').style.display=info.storage&&DLG==='name'?'inline-flex':'none';
+  $('ndT').textContent=DLG==='pin'?'Choose a PIN':ME_USER?'Who\u2019s using Board snap?':'Welcome to Board snap';
+  $('ndSub').textContent=DLG==='pin'?'Set a PIN for \u201c'+ME_USER.name+'\u201d so you can claim this name on your other devices. Nobody else can then take it.':'What\u2019s your name? It\u2019s remembered on this device, and other members see it next to your games.';
+  $('ndPinHint').textContent=DLG==='pin'?'4 to 8 digits. You\u2019ll need it to use this name on another device.':'New here? Choose a PIN. Already a member on another device? Type your name and PIN, then tap Claim.';
+  $('ndGo').textContent=DLG==='pin'?'Save PIN':'Continue';
+  const others=DLG==='pin'?[]:PEOPLE.filter(p=>!ME_USER||p.id!==ME_USER.id);
+  $('ndPrevBox').style.display=others.length?'block':'none';const pv=$('ndPrev');pv.textContent='';
+  for(const p of others){const b=document.createElement('button');b.type='button';b.className='sec';b.textContent=p.name;b.onclick=()=>{if(!takeCode())return;saveMe(p);touchMember(p);closeNameDlg()};pv.append(b)}
+  $('nameDlg').classList.add('on');setTimeout(()=>(DLG==='pin'?$('ndPin'):$('ndName')).focus(),50);
+}
+function closeNameDlg(){$('nameDlg').classList.remove('on')}
+function takeCode(){if($('ndCodeBox').style.display==='block'){const c=$('ndCode').value.trim();if(!c){$('ndMsg').textContent='Enter the access code first.';return false}ACODE=c;try{localStorage.setItem('bs-code',c)}catch(_){}}return true}
+function codeFail(err){if(err&&err.code==='need_code'){ACODE='';try{localStorage.removeItem('bs-code')}catch(_){}$('ndCodeBox').style.display='block';return 'That access code isn\u2019t right.'}return (err&&err.message)||'Something went wrong. Try again.'}
+$('ndX').onclick=closeNameDlg;
+async function nameAction(kind){
+  const n=cleanName($('ndName').value),pin=$('ndPin').value.trim(),msg=t=>{$('ndMsg').textContent=t};
+  if(DLG==='name'&&!n){msg('Please type your name.');$('ndName').focus();return}
+  if(!takeCode())return;
+  const info=await storeInfo();
+  if(!info.storage){const same=PEOPLE.find(p=>p.name.toLowerCase()===n.toLowerCase());saveMe(same||{id:'u-'+Math.random().toString(36).slice(2,10),name:n});closeNameDlg();return}
+  if(DLG==='name'&&kind==='go'){const same=PEOPLE.find(p=>p.name.toLowerCase()===n.toLowerCase());if(same){saveMe(same);touchMember(same);closeNameDlg();return}}
+  if(!/^[0-9]{4,8}$/.test(pin)){msg(DLG==='pin'||kind==='go'?'Choose a PIN of 4 to 8 digits.':'Type your PIN (4 to 8 digits), then tap Claim.');$('ndPin').focus();return}
+  for(const b of [$('ndGo'),$('ndClaim')])b.disabled=true;msg(kind==='claim'?'Checking your PIN\u2026':'Saving\u2026');
+  try{
+    if(DLG==='pin'){await api({op:'setPin',id:ME_USER.id,pin});closeNameDlg();showWho();return}
+    const j=await api({op:kind==='claim'?'claim':'register',name:n,pin});
+    saveMe({id:j.id,name:j.name});closeNameDlg();
+  }catch(err){
+    if(err&&err.code==='name_taken')msg('\u201c'+n+'\u201d is already taken. If it\u2019s you, enter your PIN and tap Claim this name. Otherwise choose a different name.');
+    else if(err&&err.code==='no_name')msg('Nobody has that name yet. Tap Continue to register it.');
+    else msg(codeFail(err));
+  }finally{for(const b of [$('ndGo'),$('ndClaim')])b.disabled=false}
+}
+$('ndForm').addEventListener('submit',e=>{e.preventDefault();nameAction('go')});
+$('ndClaim').onclick=()=>nameAction('claim');
+async function checkPin(){if(!ME_USER||!(await getDb()))return;try{const j=await api({op:'hasPin',id:ME_USER.id});if(!j.hasPin)openNameDlg('pin')}catch(_){}}
+async function watchMembers(){
+  drawMembers();if(unsubMem)return;const db=await getDb();
+  if(!db){$('mEmpty').textContent='Members need the app\u2019s shared storage, which isn\u2019t set up on this server yet.';return}
+  unsubMem=db.collection('members').orderBy('name','asc').onSnapshot(sn=>{MEMBERS=sn.docs.map(d=>({id:d.id,...d.data()}));drawMembers()},e=>{unsubMem=null;$('mEmpty').textContent='Couldn\u2019t load members ('+(e&&e.code||'error')+').'});
+}
+function drawMembers(){
+  if(MODE!=='members')return;const ul=$('mList');ul.innerHTML='';
+  const count=id=>ML.filter(g=>g.ownerId===id).length;
+  for(const m of MEMBERS){if(!/^u-[a-z0-9]{4,16}$/.test(m.id))continue;
+    const li=document.createElement('li'),b=document.createElement('button');b.className='mem';
+    const l=document.createElement('span');const t=document.createElement('b');t.textContent=cleanName(m.name)+(ME_USER&&ME_USER.id===m.id?' (you)':'');
+    const sm=document.createElement('small');const n=count(m.id);sm.textContent=n+' game'+(n===1?'':'s')+(m.lastSeen?' \u00B7 last here '+fmtWhen(m.lastSeen):'');l.append(t,document.createElement('br'),sm);
+    const go=document.createElement('span');go.className='stat';go.textContent='View games';
+    b.append(l,go);b.onclick=()=>{location.hash=m.id};li.append(b);ul.append(li)}
+  $('mEmpty').textContent=MEMBERS.length?'':'No members yet.';
+}
+$('goMembers').onclick=()=>{location.hash='members'};
+async function watchMatches(){
+  drawMatches(!unsubML);
+  if(!unsubLL)unsubLL=LDB.collection('matches').orderBy('created','desc').onSnapshot(sn=>{LL=sn.docs.map(d=>({id:d.id,...d.data(),device:true}));drawMatches()});
+  if(unsubML)return;const db=await getDb();
+  if(!db){ML=[];drawMatches();if(!LL.length)$('mEmpty').textContent='No games here yet. Start a new game \u2014 games are saved on this device.';return}
+  const to=setTimeout(()=>{if(!ML.length)$('mEmpty').textContent='Can\u2019t reach saved games yet\u2026'},10000);
+  unsubML=db.collection('matches').orderBy('created','desc').limit(300).onSnapshot(sn=>{
+    if(!sn.metadata.fromCache)clearTimeout(to);
+    ML=sn.docs.map(d=>({id:d.id,...d.data()}));drawMatches(sn.metadata.fromCache);
+  },e=>{clearTimeout(to);unsubML=null;$('mEmpty').textContent='Couldn\u2019t load games ('+(e&&e.code||'error')+').'});
+}
+function drawMatches(cached){
+  if(MODE==='members'){drawMembers();return}
+  if(MODE!=='current'&&MODE!=='completed'&&MODE!=='member')return;
+  const want=MODE==='completed';
+  const list=[...LL,...ML.filter(g=>!isLocal(g.id))].filter(g=>/^m-[a-z0-9]{4,16}$/.test(g.id)&&(MODE==='member'?(!g.device&&g.ownerId===MEMBER_ID):((g.status==='complete')===want))).sort((a,b)=>(b.created||0)-(a.created||0));
+  const ul=$('mList');ul.innerHTML='';
+  for(const g of list){
+    const li=document.createElement('li'),b=document.createElement('button');
+    const l=document.createElement('span');const t=document.createElement('b');t.textContent=clean(g.white)+' vs '+clean(g.black);
+    const sm=document.createElement('small');sm.textContent=(g.created?fmtWhen(g.created):'')+(g.device?' \u00B7 on this device only':(g.ownerName?' \u00B7 by '+clean(g.ownerName):''));l.append(t,document.createElement('br'),sm);
+    const dn=g.status==='complete';const st=document.createElement('span');st.className='stat'+(dn?' done':'');st.textContent=dn?'Complete':'Ongoing';
+    b.append(l,st);b.onclick=()=>{location.hash=g.id};
+    const c=document.createElement('button');c.className='cpl';c.textContent='Share highlights link';c.setAttribute('aria-label','Share a public highlights link for '+clean(g.white)+' vs '+clean(g.black));
+    c.onclick=()=>shareGame(g.id,c,$('mEmpty'));
+    li.append(b,c);ul.append(li);
+  }
+  $('mEmpty').textContent=list.length?'':(cached?'Loading games\u2026':MODE==='member'?'No games from this member yet.':want?'No completed games yet. Mark a game Complete at the bottom of its page.':'No games in progress. Start a new game to begin.');
+}
+const viewUrl=mid=>APP_URL+'#v-'+String(mid).slice(2);
+async function copyView(mid,btn,msgEl){
+  const u=viewUrl(mid),old=btn.textContent;
+  try{await navigator.clipboard.writeText(u);btn.textContent='Copied \u2714';if(msgEl)msgEl.textContent=u}
+  catch(_){btn.textContent='Copy failed';if(msgEl)msgEl.textContent='Copy this link: '+u}
+  setTimeout(()=>{btn.textContent=old},1800);
+}
+function leaveMatch(){LAST_HL=null;unsubM?.();unsubM=null;unsubHL?.();unsubHL=null;MATCH={id:'',data:null};$('hlList').innerHTML=''}
+async function openMatch(id){
+  if(MATCH.id===id&&unsubM)return;
+  leaveMatch();MATCH={id,data:null};
+  $('hlList').innerHTML='';$('hlEmpty').textContent='Loading highlights\u2026';
+  $('stOn').setAttribute('aria-pressed','false');$('stDone').setAttribute('aria-pressed','false');
+  const db=await dbFor(id);
+  if(!db){$('hlEmpty').textContent='This game isn\u2019t saved on this device.';return}
+  if(MATCH.id!==id)return;
+  unsubM=db.doc('matches/'+id).onSnapshot(sn=>{
+    if(MATCH.id!==id)return;
+    if(!sn.exists){if(!sn.metadata.fromCache){$('hTitle').textContent='Game not found';$('hSub').textContent='This game link doesn\u2019t match a saved game, or you don\u2019t have access to it.'}return}
+    const d=sn.data();MATCH.data=d;if(LAST_HL)drawHL(LAST_HL);
+    $('hTitle').textContent=clean(d.white)+' vs '+clean(d.black);
+    $('hSub').textContent=MODE==='hlview'?'Highlights from '+String(d.name||'this game')+(d.status==='complete'?' \u00B7 game complete':' \u00B7 game in progress'):String(d.name||'')+' \u00B7 link: '+APP_URL+'#'+id;
+    const done=d.status==='complete';$('stOn').setAttribute('aria-pressed',!done);$('stDone').setAttribute('aria-pressed',done);
+    $('stMsg').textContent=done?'Marked complete: this game is listed under Completed games. You can still view and add highlights.':'Ongoing: this game is listed under Current games.';
+  },()=>{});
+  watchHL(id);
+}
+async function setStatus(st){
+  if(!MATCH.id)return;const db=await dbFor(MATCH.id);if(!db)return;
+  try{await db.doc('matches/'+MATCH.id).update({status:st,updated:Date.now()})}
+  catch(e){$('stMsg').textContent='Couldn\u2019t change the status ('+(e&&e.code||'error')+').'}
+}
+$('cpView').onclick=()=>{if(MATCH.id)shareGame(MATCH.id,$('cpView'),$('cpViewMsg'))};
+$('stOn').onclick=()=>setStatus('ongoing');$('stDone').onclick=()=>setStatus('complete');
+$('goAnalysis').onclick=()=>{location.hash='analysis'};
+$('homeBtn').onclick=()=>{location.hash='home'};
+function updBack(){document.body.classList.toggle('from-game',!!(G_MATCH&&GAME));if(G_MATCH&&G_MATCH.matchName)$('backTxt').textContent='This position is a highlight from '+G_MATCH.matchName+'. Going back saves the board, whose move it is and Stockfish\u2019s results to the highlight.'}
+let goingBack=false;
+async function backToGame(){
+  if(goingBack||!G_MATCH)return;goingBack=true;
+  const target=G_MATCH.match,msg=t=>{$('backMsg').textContent=t};
+  for(const b of [$('backGame'),$('backGame2')])b.disabled=true;
+  msg('Saving\u2026');
+  try{
+    if(busy&&eng){msg('Finishing Stockfish\u2019s analysis\u2026');await new Promise(r=>{afterAnalyse=r;eng.postMessage('stop');setTimeout(r,4000)})}
+    clearTimeout(saveT);await saving;if(GAME&&!readOnly)await saveGame(GAME);
+    if(LAST&&LAST.ls&&LAST.ls[0])await saveEvalToHL(LAST.f,LAST.ls[0]);
+    if(GAME&&!readOnly){const db=await dbFor(target);if(db){try{await db.doc('matches/'+target+'/highlights/'+GAME).update({fen:fen(),side:S.side,edited:Date.now()})}catch(_){}}}
+    msg('');location.hash=target;
+  }catch(_){msg('Couldn\u2019t save everything, but you can still go back.');location.hash=target}
+  finally{goingBack=false;for(const b of [$('backGame'),$('backGame2')])b.disabled=false}
+}
+$('backGame').onclick=backToGame;$('backGame2').onclick=backToGame;
+$('readBtn').onclick=()=>{const f=PHOTO||(PHOTO_URL?dataUrlBlob(PHOTO_URL):null);if(!f)return;handleFile(f,true,true)};
+
+/* ---------- highlights ---------- */
+let unsubHL=null;
+async function thumbOf(src){
+  try{const img=await createImageBitmap(src);const k=160/Math.max(img.width,img.height);const c=document.createElement('canvas');
+    c.width=Math.round(img.width*Math.min(1,k));c.height=Math.round(img.height*Math.min(1,k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.7)}catch(_){return ''}
+}
+async function watchHL(mid){
+  if(unsubHL||!mid)return;const db=await dbFor(mid);if(MATCH.id!==mid)return;
+  if(!db){$('hlEmpty').textContent='This game isn\u2019t saved on this device.';return}
+  $('hlEmpty').textContent='Loading highlights…';
+  const to=setTimeout(()=>{$('hlEmpty').textContent='Can’t reach saved highlights yet…'},10000);
+  unsubHL=db.collection('matches/'+mid+'/highlights').orderBy('created','desc').limit(100).onSnapshot(sn=>{
+    if(!sn.metadata.fromCache)clearTimeout(to);
+    if(MATCH.id!==mid)return;drawHL(sn.docs.map(d=>({id:d.id,...d.data()})));
+  },e=>{clearTimeout(to);unsubHL=null;$('hlEmpty').textContent='Couldn’t load highlights ('+(e&&e.code||'error')+').'});
+}
+let LAST_HL=null;
+function drawHL(list,opt){
+  opt=opt||{};if(!opt.shared)LAST_HL=list;
+  const ul=$('hlList');ul.innerHTML='';
+  $('hlEmpty').textContent=list.length?'':'No highlights yet. Add a photo and tap Complete.';
+  list.forEach((h,i)=>{
+    const gid=String(h.gid||'');if(!/^(g|sb)-[a-z0-9]{4,16}$/.test(gid))return;
+    const li=document.createElement('li');
+    const th=String(h.thumb||'');
+    const pic=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(th)?Object.assign(document.createElement('img'),{src:th,alt:'Highlight photo'}):Object.assign(document.createElement('div'),{className:'noimg',textContent:'♟︎'});
+    const body=document.createElement('div');
+    const t=document.createElement('b');t.textContent='Highlight '+(list.length-i)+(h.hasPhoto?'':' (no photo)');
+    const when=document.createElement('small');when.textContent=(h.created?new Date(h.created).toLocaleString():'')+' · '+(h.side==='b'?'Black':'White')+' to move';
+    const fenT=document.createElement('small');fenT.textContent=String(h.fen||'').split(' ')[0]==='8/8/8/8/8/8/8/8'?'Board not filled in yet':String(h.fen||'');
+    const url=APP_URL+'#'+gid;
+    const a=document.createElement('a');a.href='#'+gid;a.textContent=url;
+    const acts=document.createElement('div');acts.className='acts';
+    const op=document.createElement('button');op.className='pri';op.textContent=opt.shared?'Open & analyse':'Open in analysis';op.onclick=()=>{location.hash=gid};
+    const cp=document.createElement('button');cp.className='sec';cp.textContent='Copy link';
+    cp.onclick=async()=>{try{await navigator.clipboard.writeText(url);cp.textContent='Copied'}catch(_){cp.textContent='Copy failed'}setTimeout(()=>cp.textContent='Copy link',1600)};
+    const ev=h.eval&&typeof h.eval==='object'?h.eval:null;let evEl=null;
+    if(ev&&(ev.who==='w'||ev.who==='b'||ev.who==='=')){
+      li.classList.add(ev.who==='w'?'adv-w':ev.who==='b'?'adv-b':'adv-eq');
+      evEl=document.createElement('span');evEl.className='ev'+(ev.who==='='?' eq':'');evEl.textContent='Stockfish: '+String(ev.text||'').slice(0,60);
+      const md=opt.names||MATCH.data||{},wn=clean(md.white)||'White',bn=clean(md.black)||'Black';
+      const cn=document.createElement('div');cn.className='corner';
+      const lead=ev.who==='w'?wn:ev.who==='b'?bn:wn+' = '+bn;
+      cn.append(lead);const sub=document.createElement('small');
+      sub.textContent=ev.who==='w'?'ahead with White':ev.who==='b'?'ahead with Black':'level';cn.append(sub);
+      li.append(cn);li.classList.add('has-corner');
+      const pl=document.createElement('span');pl.className='players';pl.textContent='\u2654\uFE0E '+wn+' (White) \u00B7 \u265A\uFE0E '+bn+' (Black)';evEl._pl=pl;
+    }
+    acts.append(op,cp);body.append(t,...(evEl?[evEl._pl,evEl]:[]),when,fenT,a,acts);li.append(pic,body);ul.append(li);
+  });
+}
+$('done').onclick=async()=>{
+  const m=$('doneMsg');
+  const hasBoard=S.ranks.join('')!=='.'.repeat(64);
+  const miss=[];if(!PHOTO&&!PHOTO_URL)miss.push('add a photo (step 1)');if(!sidePicked)miss.push('choose whose move it is (step 2)');
+  if(miss.length){m.textContent='Before you can save, please '+miss.join(' and ')+'.';if(!sidePicked)flash();return}
+  if(READ.on){m.textContent='Claude is still reading. Wait for it to finish, or tap Stop first.';return}
+  const db=await dbFor(MATCH.id);if(!db){m.textContent='Saving highlights needs you to be signed in to Claude on claude.ai.';return}
+  $('done').disabled=true;m.textContent='Saving…';
+  try{
+    const gid='g-'+Math.random().toString(36).slice(2,10);if(isLocal(MATCH.id))LDB.add(gid);
+    let rev='',thumb='';
+    if(PHOTO){const d=await compressPhoto();if(d){rev=Math.random().toString(36).slice(2,10);await db.doc('games/'+gid+'/media/photo').set({data:d,rev})}thumb=await thumbOf(PHOTO)}
+    else if(PHOTO_URL){rev=Math.random().toString(36).slice(2,10);await db.doc('games/'+gid+'/media/photo').set({data:PHOTO_URL,rev});thumb=await thumbOf(dataUrlBlob(PHOTO_URL))}
+    if(!MATCH.id)throw {code:'no_game'};
+    await db.doc('games/'+gid).set({ranks:S.ranks.slice(),side:S.side,sideAtSave:S.side,results:null,photoRev:rev,by:'live',match:MATCH.id,matchName:String(MATCH.data&&MATCH.data.name||''),updated:Date.now()});
+    await db.collection('matches/'+MATCH.id+'/highlights').doc(gid).set({gid,fen:fen(),side:S.side,sideAtSave:S.side,thumb,hasPhoto:!!rev,created:Date.now()});
+    resetWork();
+    m.textContent='Saved ✔ The page is clear for your next photo. Find it in Highlights below.';
+  }catch(e){m.textContent='Couldn’t save ('+(e&&e.code||'error')+'). '+(e&&e.code==='invalid_argument'?'This game belongs to the app\u2019s owner, so only they and invited editors can add to it. Start your own game to save highlights on this device.':e&&e.code==='quota_exceeded'?'This device is out of space for saved photos.':'Try again.')}
+  $('done').disabled=false;
+};
+
+/* ---------- photo viewer ---------- */
+let zf=1,fitW=0;
+const zimg=$('zimg'),zbox=$('zbox');
+function zset(nz,cx,cy){
+  nz=Math.max(1,Math.min(8,nz));
+  const r=zbox.getBoundingClientRect();
+  cx=cx??r.width/2;cy=cy??r.height/2;
+  const px=(zbox.scrollLeft+cx)/(fitW*zf), py=(zbox.scrollTop+cy)/(zimg.offsetHeight||1);
+  zf=nz;zimg.style.width=(fitW*zf)+'px';
+  zbox.scrollLeft=px*fitW*zf-cx;zbox.scrollTop=py*zimg.offsetHeight-cy;
+  $('zpct').textContent=Math.round(zf*100)+'%';
+}
+function zfit(){
+  const r=zbox.getBoundingClientRect();
+  const ar=(zimg.naturalWidth||1)/(zimg.naturalHeight||1);
+  fitW=Math.min(r.width,r.height*ar);zf=1;zimg.style.width=fitW+'px';
+  zimg.style.marginTop=Math.max(0,(r.height-fitW/ar)/2)+'px';
+  $('zpct').textContent='100%';
+}
+function zopen(){if(!zimg.src)return;$('zv').classList.add('on');(zimg.complete?zfit():zimg.onload=zfit);$('zclose').focus()}
+function zclose(){$('zv').classList.remove('on');$('thumb').focus()}
+$('thumb').onclick=zopen;$('refw').onclick=zopen;$('refw').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();zopen()}};$('zoomBtn').onclick=zopen;
+$('thumb').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();zopen()}};
+$('zclose').onclick=zclose;$('zfit').onclick=zfit;
+$('zin').onclick=()=>zset(zf*1.5);$('zout').onclick=()=>zset(zf/1.5);
+addEventListener('keydown',e=>{if(!$('zv').classList.contains('on'))return;if(e.key==='Escape')zclose();if(e.key==='+'||e.key==='=')zset(zf*1.5);if(e.key==='-')zset(zf/1.5)});
+addEventListener('resize',()=>{if($('zv').classList.contains('on'))zfit()});
+zbox.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey&&Math.abs(e.deltaY)<40)return;e.preventDefault();const r=zbox.getBoundingClientRect();zset(zf*(e.deltaY<0?1.2:1/1.2),e.clientX-r.left,e.clientY-r.top)},{passive:false});
+let lastTap=0;
+zbox.addEventListener('click',e=>{const n=Date.now();if(n-lastTap<300){const r=zbox.getBoundingClientRect();zset(zf>1.5?1:2.5,e.clientX-r.left,e.clientY-r.top)}lastTap=n});
+const pts=new Map();let pinch=null;
+zbox.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts.size===2){const[a,b]=[...pts.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y),z:zf}}});
+zbox.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pinch&&pts.size===2){const[a,b]=[...pts.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);const r=zbox.getBoundingClientRect();
+    zset(pinch.z*d/pinch.d,(a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top)}});
+const pend=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=null};
+zbox.addEventListener('pointerup',pend);zbox.addEventListener('pointercancel',pend);
+zbox.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+
+const start=d=>{if(d&&Array.isArray(d.ranks)&&d.ranks.length===8)S=d;render()};
+const h=window.claude?.hot;
+h?.ready?h.ready(start):start(h?.data??{});
+route();
+showWho();
+if(!ME_USER)setTimeout(()=>openNameDlg('name'),400);else{touchMember(ME_USER);setTimeout(checkPin,800)}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "name": "board-snap",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Photograph a chess board, read it with Claude, get FEN/PGN and Stockfish analysis.",
+  "engines": { "node": ">=18" }
+}
