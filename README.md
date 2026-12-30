@@ -14,12 +14,12 @@ icon.svg               app icon
 ```
 
 ## Members and shared games
-- The first time someone opens the app on a device, it asks their name and a PIN
-  (4 to 8 digits). Names are unique: a name that's taken can't be chosen again.
-- To use your name on another device, type it with your PIN and tap **Claim this name**.
-  After 10 wrong PINs a name is locked for 15 minutes.
-- Names made before PINs existed are asked to choose a PIN the next time they open the app.
-- The name is remembered on each device, with a "Not you? Switch" option.
+- People **log in** with a name and a PIN (4 to 8 digits), and stay logged in on that
+  device until they tap **Log out** on the home page.
+  - A new name creates an account. Names are unique (capitals and spaces don't count).
+  - An existing name needs its PIN, so you can log in as yourself on any device.
+  - Older names made before PINs existed: the first login with that name sets its PIN.
+  - After 10 wrong PINs a name is locked for 15 minutes.
 - Games, highlights, photos and Stockfish results are saved on your Vercel server, so
   **everyone sees everyone's games**. Each game shows who started it.
 - **Members** (third card on the home page) lists everyone; tap one to see their games.

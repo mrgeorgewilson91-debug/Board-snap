@@ -461,14 +461,12 @@ html:has(#readBar.on){scroll-padding-top:150px}
 
 <div id="nameDlg" role="dialog" aria-modal="true" aria-labelledby="ndT"><form id="ndForm" novalidate>
 <button type="button" class="x" id="ndX" aria-label="Close">✕</button>
-<h2 id="ndT">Welcome to Board snap</h2>
-<p class="hint" style="margin:0" id="ndSub">What’s your name? It’s remembered on this device, and other members see it next to your games.</p>
+<h2 id="ndT">Log in to Board snap</h2>
+<p class="hint" style="margin:0" id="ndSub">Type your name and a PIN. New name? Your account is created. Already have one? Use the same PIN to log in on this device.</p>
 <input id="ndName" maxlength="30" autocomplete="username" placeholder="Your name">
-<div id="ndPinBox"><input id="ndPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" placeholder="PIN (4 to 8 digits)">
-<p class="hint" style="margin:4px 0 0" id="ndPinHint">New here? Choose a PIN. Already a member on another device? Type your name and PIN, then tap Claim.</p></div>
-<div id="ndPrevBox" style="display:none"><p class="hint" style="margin:0 0 6px">Or pick someone who’s used this device before:</p><div class="prev" id="ndPrev"></div></div>
+<div id="ndPinBox"><input id="ndPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" placeholder="PIN (4 to 8 digits)"></div>
 <div id="ndCodeBox" style="display:none"><input id="ndCode" type="password" autocomplete="off" placeholder="Access code (ask the app owner)"></div>
-<div class="row"><button class="pri" type="submit" id="ndGo">Continue</button><button class="sec" type="button" id="ndClaim">Claim this name</button></div>
+<button class="pri" type="submit" id="ndGo">Log in</button>
 <p class="hint" id="ndMsg" aria-live="polite" style="margin:0"></p>
 </form></div>
 <script type="application/json" id="bs-shares">{"boards":{},"games":{}}</script>
@@ -1322,65 +1320,49 @@ PEOPLE=(Array.isArray(PEOPLE)?PEOPLE:[]).filter(p=>p&&/^u-[a-z0-9]{4,16}$/.test(
 const cleanName=v=>String(v||'').replace(/\s+/g,' ').trim().slice(0,30);
 function saveMe(u){ME_USER=u;PEOPLE=[u,...PEOPLE.filter(p=>p.id!==u.id)].slice(0,12);try{localStorage.setItem('bs-me',JSON.stringify(u));localStorage.setItem('bs-people',JSON.stringify(PEOPLE))}catch(_){}showWho()}
 function showWho(){const w=$('who');w.textContent='';
-  if(!ME_USER){const b=document.createElement('button');b.className='sec';b.textContent='Tell us your name';b.onclick=()=>openNameDlg('name');w.append(b);return}
-  const t=document.createElement('span');t.append('Using this device as ');const b=document.createElement('b');b.textContent=ME_USER.name;t.append(b);
-  const sw=document.createElement('button');sw.className='sec';sw.textContent='Not you? Switch';sw.onclick=()=>openNameDlg('name');w.append(t,sw)}
+  if(!ME_USER){const b=document.createElement('button');b.className='sec';b.textContent='Tell us your name';b.textContent='Log in';b.onclick=openNameDlg;w.append(b);return}
+  const t=document.createElement('span');t.append('Logged in as ');const b=document.createElement('b');b.textContent=ME_USER.name;t.append(b);
+  const sw=document.createElement('button');sw.className='sec';sw.textContent='Log out';sw.onclick=logOut;w.append(t,sw)}
 async function api(body){
   let r;try{r=await fetch('/api/store',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({...body,code:ACODE})})}catch(_){throw {code:'unavailable',message:'Can\u2019t reach the server.'}}
   const j=await r.json().catch(()=>({}));if(!r.ok)throw {code:j.code||('http_'+r.status),message:j.error||('Server error '+r.status)};return j;
 }
 async function touchMember(u){if(!(await getDb())||!u)return;try{await api({op:'touch',id:u.id})}catch(_){}}
-let DLG='name',NEEDREG=false;
-async function openNameDlg(mode){
-  DLG=mode==='pin'?'pin':'name';
+async function openNameDlg(){
   const info=await storeInfo();
   $('ndCodeBox').style.display=info.codeRequired&&!ACODE?'block':'none';
-  $('ndX').style.display=ME_USER&&DLG==='name'?'inline-flex':'none';
-  $('ndName').value=DLG==='pin'?ME_USER.name:'';$('ndName').readOnly=DLG==='pin';$('ndPin').value='';$('ndMsg').textContent='';
   $('ndPinBox').style.display=info.storage?'block':'none';
-  $('ndClaim').style.display=info.storage&&DLG==='name'?'inline-flex':'none';
-  $('ndT').textContent=DLG==='pin'?'Choose a PIN':ME_USER?'Who\u2019s using Board snap?':'Welcome to Board snap';
-  $('ndSub').textContent=DLG==='pin'?'Set a PIN for \u201c'+ME_USER.name+'\u201d so you can claim this name on your other devices. Nobody else can then take it.':'What\u2019s your name? It\u2019s remembered on this device, and other members see it next to your games.';
-  $('ndPinHint').textContent=DLG==='pin'?'4 to 8 digits. You\u2019ll need it to use this name on another device.':'New here? Choose a PIN. Already a member on another device? Type your name and PIN, then tap Claim.';
-  $('ndGo').textContent=DLG==='pin'?'Save PIN':'Continue';
-  const others=DLG==='pin'?[]:PEOPLE.filter(p=>!ME_USER||p.id!==ME_USER.id);
-  $('ndPrevBox').style.display=others.length?'block':'none';const pv=$('ndPrev');pv.textContent='';
-  for(const p of others){const b=document.createElement('button');b.type='button';b.className='sec';b.textContent=p.name;b.onclick=()=>{if(!takeCode())return;saveMe(p);touchMember(p);closeNameDlg()};pv.append(b)}
-  $('nameDlg').classList.add('on');setTimeout(()=>(DLG==='pin'?$('ndPin'):$('ndName')).focus(),50);
+  $('ndX').style.display=ME_USER?'inline-flex':'none';
+  $('ndSub').textContent=info.storage?'Type your name and a PIN. New name? Your account is created. Already have one? Use the same PIN to log in on this device.':'Type your name. It\u2019s remembered on this device.';
+  $('ndName').value='';$('ndPin').value='';$('ndMsg').textContent='';
+  $('nameDlg').classList.add('on');setTimeout(()=>$('ndName').focus(),50);
 }
 function closeNameDlg(){$('nameDlg').classList.remove('on')}
 function takeCode(){if($('ndCodeBox').style.display==='block'){const c=$('ndCode').value.trim();if(!c){$('ndMsg').textContent='Enter the access code first.';return false}ACODE=c;try{localStorage.setItem('bs-code',c)}catch(_){}}return true}
 function codeFail(err){if(err&&err.code==='need_code'){ACODE='';try{localStorage.removeItem('bs-code')}catch(_){}$('ndCodeBox').style.display='block';return 'That access code isn\u2019t right.'}return (err&&err.message)||'Something went wrong. Try again.'}
 $('ndX').onclick=closeNameDlg;
-async function nameAction(kind){
+$('ndForm').addEventListener('submit',async e=>{
+  e.preventDefault();
   const n=cleanName($('ndName').value),pin=$('ndPin').value.trim(),msg=t=>{$('ndMsg').textContent=t};
-  if(DLG==='name'&&!n){msg('Please type your name.');$('ndName').focus();return}
+  if(!n){msg('Please type your name.');$('ndName').focus();return}
   if(!takeCode())return;
   const info=await storeInfo();
-  if(!info.storage){const same=PEOPLE.find(p=>p.name.toLowerCase()===n.toLowerCase());saveMe(same||{id:'u-'+Math.random().toString(36).slice(2,10),name:n});closeNameDlg();return}
-  if(DLG==='name'&&kind==='go'){const same=PEOPLE.find(p=>p.name.toLowerCase()===n.toLowerCase());if(same){saveMe(same);touchMember(same);closeNameDlg();return}}
-  if(!/^[0-9]{4,8}$/.test(pin)){msg(DLG==='pin'||kind==='go'?'Choose a PIN of 4 to 8 digits.':'Type your PIN (4 to 8 digits), then tap Claim.');$('ndPin').focus();return}
-  for(const b of [$('ndGo'),$('ndClaim')])b.disabled=true;msg(kind==='claim'?'Checking your PIN\u2026':'Saving\u2026');
+  if(!info.storage){saveMe({id:'u-'+Math.random().toString(36).slice(2,10),name:n});closeNameDlg();return}
+  if(!/^[0-9]{4,8}$/.test(pin)){msg('Type a PIN of 4 to 8 digits.');$('ndPin').focus();return}
+  $('ndGo').disabled=true;msg('Logging in\u2026');
   try{
-    if(DLG==='pin'&&NEEDREG){
-      // This name was only ever saved on this device: register it on the server now.
-      const old=ME_USER;const j=await api({op:'register',name:old.name,pin});
-      PEOPLE=PEOPLE.filter(p=>p.id!==old.id);NEEDREG=false;saveMe({id:j.id,name:j.name});closeNameDlg();return}
-    if(DLG==='pin'){await api({op:'setPin',id:ME_USER.id,pin});closeNameDlg();showWho();return}
-    const j=await api({op:kind==='claim'?'claim':'register',name:n,pin});
+    const j=await api({op:'login',name:n,pin});
     saveMe({id:j.id,name:j.name});closeNameDlg();
+    toastMsg(j.created?'Welcome, '+j.name+'! Your account has been created.':j.pinSet?'Welcome back, '+j.name+'. Your new PIN is set.':'Welcome back, '+j.name+'.');
   }catch(err){
-    if(err&&err.code==='name_taken'&&DLG==='pin'){NEEDREG=false;openNameDlg('name');$('ndMsg').textContent='Someone else has already registered \u201c'+(ME_USER?ME_USER.name:'')+'\u201d. Please choose a different name, or claim it if it\u2019s you.';return}
-    if(err&&err.code==='name_taken')msg('\u201c'+n+'\u201d is already taken. If it\u2019s you, enter your PIN and tap Claim this name. Otherwise choose a different name.');
-    else if(err&&err.code==='no_name')msg('Nobody has that name yet. Tap Continue to register it.');
-    else msg(codeFail(err));
-  }finally{for(const b of [$('ndGo'),$('ndClaim')])b.disabled=false}
-}
-$('ndForm').addEventListener('submit',e=>{e.preventDefault();nameAction('go')});
-$('ndClaim').onclick=()=>nameAction('claim');
-async function checkPin(){if(!ME_USER||!(await getDb()))return;
-  try{const j=await api({op:'hasPin',id:ME_USER.id});NEEDREG=false;if(!j.hasPin)openNameDlg('pin')}
-  catch(e){if(e&&e.code==='no_member'){NEEDREG=true;openNameDlg('pin')}}}
+    msg(err&&err.code==='wrong_pin'?'That PIN isn\u2019t right for \u201c'+n+'\u201d. If this isn\u2019t your account, choose a different name.':codeFail(err));
+  }finally{$('ndGo').disabled=false}
+});
+function toastMsg(t){const e=$('toast');if(!e)return;e.textContent=t;e.classList.add('on');setTimeout(()=>e.classList.remove('on'),5000)}
+function logOut(){ME_USER=null;try{localStorage.removeItem('bs-me')}catch(_){}showWho();openNameDlg()}
+async function checkMe(){if(!ME_USER||!(await getDb()))return;
+  // A name saved only on this device (before shared storage existed) isn't a real account: ask to log in.
+  try{await api({op:'hasPin',id:ME_USER.id})}catch(e){if(e&&e.code==='no_member'){const old=ME_USER.name;logOut();$('ndName').value=old;$('ndMsg').textContent='Please log in once with a PIN to save your account.'}}}
 async function watchMembers(){
   drawMembers();if(unsubMem)return;const db=await getDb();
   if(!db){$('mEmpty').textContent='Members need the app\u2019s shared storage, which isn\u2019t set up on this server yet.';return}
@@ -1600,7 +1582,7 @@ const h=window.claude?.hot;
 h?.ready?h.ready(start):start(h?.data??{});
 route();
 showWho();
-if(!ME_USER)setTimeout(()=>openNameDlg('name'),400);else{touchMember(ME_USER);setTimeout(checkPin,800)}
+if(!ME_USER)setTimeout(openNameDlg,400);else{touchMember(ME_USER);setTimeout(checkMe,800)}
 }
 </script>
 </body>
